@@ -11,4 +11,6 @@
     <string name="cd_phone_front_photo">Phone front photo</string>
     <string name="cd_phone_back_photo">Phone back photo</string>
     <string name="cd_scan_imei">Scan IMEI barcode with camera</string>
+    <string name="firebase_config_missing_title">Firebase Setup Missing in APK</string>
+    <string name="firebase_config_missing_body">This APK was built without app/google-services.json, so Firebase Sign-In and Cloud Sync cannot start yet.\n\nTo fix this:\n1. Add app/google-services.json inside the app/ folder in your GitHub repository.\n2. Add debug.keystore.base64 in the repository root for Google Sign-In.\n3. Run the GitHub Actions APK build again and install the new APK.</string>
 </resources>

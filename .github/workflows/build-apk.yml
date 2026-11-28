@@ -71,6 +71,15 @@ jobs:
             keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
 
+      - name: Check Firebase & Keystore config
+        run: |
+          if [ ! -f app/google-services.json ]; then
+            echo "::warning::app/google-services.json is missing! The APK will build safely, but Firebase login and cloud sync will show a setup notice until app/google-services.json is added."
+          fi
+          if [ ! -f debug.keystore.base64 ]; then
+            echo "::warning::debug.keystore.base64 is missing! Google Sign-In SHA-1 may not match Firebase unless debug.keystore.base64 is committed."
+          fi
+
       - name: Build Debug APK
         run: |
           gradle :app:assembleDebug \

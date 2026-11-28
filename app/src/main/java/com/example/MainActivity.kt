@@ -63,7 +63,22 @@ import com.example.data.AuthHelper
 import com.example.data.ShopRepository
 import com.example.data.UiState
 import com.example.ui.ShopViewModel
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import com.example.ui.components.IconBadge
+import com.example.ui.components.KatawazaiBrandBanner
 import com.example.ui.components.LoadingStateView
+import com.example.ui.components.ResponsiveScreenContainer
+import com.example.ui.components.SectionCard
 import com.example.ui.screens.AccountBackupScreen
 import com.example.ui.screens.BarcodeScannerScreen
 import com.example.ui.screens.DashboardScreen
@@ -83,6 +98,7 @@ import com.example.ui.screens.WebPagesScreen
 import com.example.ui.screens.WelcomeScreen
 import com.example.ui.theme.KatawazaiGsmTheme
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -143,6 +159,19 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun KatawazaiGsmApp() {
     val context = LocalContext.current
+    val firebaseReady = remember(context) {
+        try {
+            FirebaseApp.getApps(context).isNotEmpty() || FirebaseApp.initializeApp(context) != null
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    if (!firebaseReady) {
+        FirebaseConfigMissingScreen()
+        return
+    }
+
     val scope = rememberCoroutineScope()
     val credentialManager = remember { CredentialManager.create(context) }
 
@@ -581,3 +610,51 @@ private fun AuthenticatedShopShell(viewModel: ShopViewModel) {
         }
     }
 }
+
+@Composable
+private fun FirebaseConfigMissingScreen() {
+    Scaffold { innerPadding ->
+        ResponsiveScreenContainer(
+            modifier = Modifier
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp)
+                .testTag("firebase_config_missing_screen")
+        ) {
+            KatawazaiBrandBanner(
+                subtitle = "Buy • Repair • Upgrade",
+                badgeText = "SETUP REQUIRED",
+                compact = false
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            SectionCard(
+                borderColor = MaterialTheme.colorScheme.error.copy(alpha = 0.55f)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    IconBadge(
+                        icon = Icons.Filled.Warning,
+                        tint = MaterialTheme.colorScheme.error,
+                        contentDescription = stringResource(R.string.firebase_config_missing_title)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = stringResource(R.string.firebase_config_missing_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.firebase_config_missing_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+    }
+}
+
