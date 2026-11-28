@@ -76,6 +76,7 @@ jobs:
           gradle :app:assembleDebug \
             --no-configuration-cache \
             --console=plain \
+            -Dorg.gradle.caching=false \
             -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" \
             -Dorg.gradle.workers.max=2
 
