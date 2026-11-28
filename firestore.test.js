@@ -1,0 +1,231 @@
+const {
+  initializeTestEnvironment,
+  assertFails,
+  assertSucceeds,
+} = require("@firebase/rules-unit-testing");
+const { test, before, after, beforeEach } = require("node:test");
+const fs = require("node:fs");
+
+let testEnv;
+const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
+const ALICE_UID = "alice_123";
+const BOB_UID = "bob_456";
+
+const [emulatorHost, emulatorPortStr] = (process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8085").split(":");
+const emulatorPort = parseInt(emulatorPortStr, 10);
+
+before(async () => {
+  const rules = fs.readFileSync("./firestore.rules", "utf8");
+  testEnv = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: {
+      rules,
+      host: emulatorHost,
+      port: emulatorPort,
+    },
+  });
+});
+
+after(async () => {
+  if (testEnv) {
+    await testEnv.cleanup();
+  }
+});
+
+beforeEach(async () => {
+  if (testEnv) {
+    await testEnv.clearFirestore();
+  }
+});
+
+test("Unauthenticated user cannot read or write any Katawazai GSM collection", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const now = new Date(Date.now() - 1000);
+  await assertFails(unauthDb.collection("users").doc(ALICE_UID).get());
+  await assertFails(unauthDb.collection("users").doc(ALICE_UID).collection("phones").get());
+  await assertFails(
+    unauthDb.collection("users").doc(ALICE_UID).collection("phones").doc("p1").set({
+      userId: ALICE_UID,
+      partner: "Katawazai GSM",
+      imei: "356938035643809",
+      model: "Galaxy S24",
+      brand: "Samsung",
+      condition: "New",
+      stockStatus: "In Stock",
+      purchasePriceAfn: 52000,
+      askingPriceAfn: 58000,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+});
+
+test("User profile create, partial update, and cross-user isolation", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const now = new Date(Date.now() - 5000);
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      name: "Ahmad Katawazai",
+      email: "ahmad@katawazaigsm.com",
+      shopAccess: true,
+      partner: "Katawazai GSM",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Partial update allowed
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      shopAccess: false,
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Shadow field rejected
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      isAdmin: true,
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Cross-user read & write rejected
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).get());
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).update({ name: "Hijack", updatedAt: now }));
+});
+
+test("Phones inventory: Kotlin create, partial update, optional photos, and negative guards", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const now = new Date(Date.now() - 5000);
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("phones").doc("phone_1").set({
+      userId: ALICE_UID,
+      partner: "Katawazai GSM",
+      imei: "356938035643809",
+      model: "iPhone 15 Pro",
+      brand: "Apple",
+      condition: "Like New",
+      stockStatus: "In Stock",
+      purchasePriceAfn: 68000,
+      askingPriceAfn: 74000,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("phones").doc("phone_1").update({
+      stockStatus: "Sold",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("phones").get()
+  );
+
+  // Reject @DocumentId "id" key in payload
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("phones").doc("phone_2").set({
+      id: "phone_2",
+      userId: ALICE_UID,
+      partner: "Katawazai GSM",
+      imei: "356938035643810",
+      model: "Pixel 9",
+      brand: "Google",
+      condition: "New",
+      stockStatus: "In Stock",
+      purchasePriceAfn: 45000,
+      askingPriceAfn: 51000,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Reject invalid enum & future timestamp
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("phones").doc("phone_3").set({
+      userId: ALICE_UID,
+      partner: "Katawazai GSM",
+      imei: "356938035643811",
+      model: "Note 13",
+      brand: "InvalidBrand",
+      condition: "New",
+      stockStatus: "In Stock",
+      purchasePriceAfn: 14000,
+      askingPriceAfn: 16500,
+      createdAt: new Date(Date.now() + 60000),
+      updatedAt: now,
+    })
+  );
+
+  // Reject cross-user access
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("phones").get());
+});
+
+test("Sales, Repairs, and Expenses CRUD and immutable createdAt guards", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const now = new Date(Date.now() - 5000);
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("sales").doc("sale_1").set({
+      userId: ALICE_UID,
+      partner: "Katawazai GSM",
+      saleDate: "2026-11-28",
+      priceAfn: 74000,
+      purchaseCostAfn: 68000,
+      profitAfn: 6000,
+      paymentReceived: true,
+      paymentMethod: "Cash",
+      phoneId: "phone_1",
+      phoneSummary: "Apple iPhone 15 Pro",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("repairs").doc("repair_1").set({
+      userId: ALICE_UID,
+      partner: "Katawazai GSM",
+      customer: "Bilal",
+      phoneNumber: "+93700123456",
+      model: "Redmi Note 12",
+      problem: "Screen replacement & charging port",
+      status: "Repairing",
+      paymentStatus: "Partial",
+      estimatedChargeAfn: 3500,
+      actualChargeAfn: 3500,
+      amountPaidAfn: 1500,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("expenses").doc("exp_1").set({
+      userId: ALICE_UID,
+      partner: "Katawazai GSM",
+      expenseDate: "2026-11-28",
+      amountAfn: 2500,
+      category: "Parts & Tools",
+      note: "OLED screens restock",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Reject mutating createdAt on repair update
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("repairs").doc("repair_1").update({
+      createdAt: new Date(Date.now() - 1000),
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+});

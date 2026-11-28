@@ -1,0 +1,6 @@
+{
+  "name": "Katawazai GSM",
+  "description": "Phone shop manager for inventory, AFN sales, repair jobs, expenses, barcode scanning, and cloud backup.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

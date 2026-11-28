@@ -1,0 +1,198 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUser(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.shopAccess is bool &&
+             data.partner is string && data.partner.size() >= 1 && data.partner.size() <= 80 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPhone(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.partner is string && data.partner.size() >= 1 && data.partner.size() <= 80 &&
+             data.imei is string && data.imei.size() >= 5 && data.imei.size() <= 30 &&
+             data.model is string && data.model.size() >= 1 && data.model.size() <= 80 &&
+             data.brand in ['Apple', 'Samsung', 'Xiaomi', 'Oppo', 'Vivo', 'Realme', 'Google', 'OnePlus', 'Nokia', 'Huawei', 'Other'] &&
+             data.condition in ['New', 'Like New', 'Used - Good', 'Used - Fair', 'Refurbished', 'For Parts'] &&
+             data.stockStatus in ['In Stock', 'Reserved', 'Sold', 'In Repair'] &&
+             data.purchasePriceAfn is number && data.purchasePriceAfn >= 0 &&
+             data.askingPriceAfn is number && data.askingPriceAfn >= 0 &&
+             (!('frontPhoto' in data) || (data.frontPhoto is string && data.frontPhoto.size() <= 250000)) &&
+             (!('backPhoto' in data) || (data.backPhoto is string && data.backPhoto.size() <= 250000)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSale(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.partner is string && data.partner.size() >= 1 && data.partner.size() <= 80 &&
+             data.saleDate is string && data.saleDate.size() >= 1 && data.saleDate.size() <= 40 &&
+             data.priceAfn is number && data.priceAfn >= 0 &&
+             data.purchaseCostAfn is number && data.purchaseCostAfn >= 0 &&
+             data.profitAfn is number &&
+             data.paymentReceived is bool &&
+             data.paymentMethod in ['Cash', 'Bank Transfer', 'Mobile Money', 'Credit / Installment', 'Card'] &&
+             data.phoneId is string && data.phoneId.size() >= 1 && data.phoneId.size() <= 128 &&
+             data.phoneSummary is string && data.phoneSummary.size() >= 1 && data.phoneSummary.size() <= 120 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRepair(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.partner is string && data.partner.size() >= 1 && data.partner.size() <= 80 &&
+             data.customer is string && data.customer.size() >= 1 && data.customer.size() <= 80 &&
+             data.phoneNumber is string && data.phoneNumber.size() >= 3 && data.phoneNumber.size() <= 30 &&
+             data.model is string && data.model.size() >= 1 && data.model.size() <= 80 &&
+             data.problem is string && data.problem.size() >= 1 && data.problem.size() <= 500 &&
+             data.status in ['Received', 'Diagnosing', 'Waiting Parts', 'Repairing', 'Ready', 'Delivered', 'Cancelled'] &&
+             data.paymentStatus in ['Unpaid', 'Partial', 'Paid', 'Refunded'] &&
+             data.estimatedChargeAfn is number && data.estimatedChargeAfn >= 0 &&
+             data.actualChargeAfn is number && data.actualChargeAfn >= 0 &&
+             data.amountPaidAfn is number && data.amountPaidAfn >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidExpense(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.partner is string && data.partner.size() >= 1 && data.partner.size() <= 80 &&
+             data.expenseDate is string && data.expenseDate.size() >= 1 && data.expenseDate.size() <= 40 &&
+             data.amountAfn is number && data.amountAfn >= 0 &&
+             data.category in ['Rent', 'Utilities', 'Parts & Tools', 'Staff Salary', 'Marketing', 'Transport', 'Other'] &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'name', 'email', 'shopAccess', 'partner', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'email', 'shopAccess', 'partner', 'createdAt', 'updatedAt']) &&
+                       isValidUser(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUser(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'shopAccess', 'partner', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /phones/{phoneId} {
+        allow get: if isOwner(userId) && isValidId(phoneId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(phoneId) &&
+                         incoming().keys().hasAll(['userId', 'partner', 'imei', 'model', 'brand', 'condition', 'stockStatus', 'purchasePriceAfn', 'askingPriceAfn', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'partner', 'imei', 'model', 'brand', 'condition', 'stockStatus', 'purchasePriceAfn', 'askingPriceAfn', 'frontPhoto', 'backPhoto', 'createdAt', 'updatedAt']) &&
+                         isValidPhone(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(phoneId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidPhone(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['partner', 'imei', 'model', 'brand', 'condition', 'stockStatus', 'purchasePriceAfn', 'askingPriceAfn', 'frontPhoto', 'backPhoto', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(phoneId);
+      }
+
+      match /sales/{saleId} {
+        allow get: if isOwner(userId) && isValidId(saleId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(saleId) &&
+                         incoming().keys().hasAll(['userId', 'partner', 'saleDate', 'priceAfn', 'purchaseCostAfn', 'profitAfn', 'paymentReceived', 'paymentMethod', 'phoneId', 'phoneSummary', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'partner', 'saleDate', 'priceAfn', 'purchaseCostAfn', 'profitAfn', 'paymentReceived', 'paymentMethod', 'phoneId', 'phoneSummary', 'createdAt', 'updatedAt']) &&
+                         isValidSale(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(saleId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidSale(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['partner', 'saleDate', 'priceAfn', 'purchaseCostAfn', 'profitAfn', 'paymentReceived', 'paymentMethod', 'phoneId', 'phoneSummary', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(saleId);
+      }
+
+      match /repairs/{repairId} {
+        allow get: if isOwner(userId) && isValidId(repairId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(repairId) &&
+                         incoming().keys().hasAll(['userId', 'partner', 'customer', 'phoneNumber', 'model', 'problem', 'status', 'paymentStatus', 'estimatedChargeAfn', 'actualChargeAfn', 'amountPaidAfn', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'partner', 'customer', 'phoneNumber', 'model', 'problem', 'status', 'paymentStatus', 'estimatedChargeAfn', 'actualChargeAfn', 'amountPaidAfn', 'createdAt', 'updatedAt']) &&
+                         isValidRepair(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(repairId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidRepair(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['partner', 'customer', 'phoneNumber', 'model', 'problem', 'status', 'paymentStatus', 'estimatedChargeAfn', 'actualChargeAfn', 'amountPaidAfn', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(repairId);
+      }
+
+      match /expenses/{expenseId} {
+        allow get: if isOwner(userId) && isValidId(expenseId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(expenseId) &&
+                         incoming().keys().hasAll(['userId', 'partner', 'expenseDate', 'amountAfn', 'category', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'partner', 'expenseDate', 'amountAfn', 'category', 'note', 'createdAt', 'updatedAt']) &&
+                         isValidExpense(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(expenseId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidExpense(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['partner', 'expenseDate', 'amountAfn', 'category', 'note', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(expenseId);
+      }
+    }
+  }
+}

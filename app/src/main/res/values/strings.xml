@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Katawazai GSM</string>
+    <string name="tagline_shop_manager">Phone Shop Manager — Sales, Repairs, Inventory &amp; Expenses</string>
+    <string name="action_sign_in_google">Sign in with Google</string>
+    <string name="action_reset_password">Password &amp; Account Recovery</string>
+    <string name="action_scan_barcode">Scan QR / IMEI Barcode</string>
+    <string name="currency_afn">AFN</string>
+    <string name="shop_access_required">Shop Access Required</string>
+    <string name="shop_access_disabled_hint">Your account currently has Shop Access set to No. Enable Shop Access in Account &amp; Backup or contact your shop partner.</string>
+    <string name="cd_hero_banner">Katawazai GSM shop illustration</string>
+    <string name="cd_phone_front_photo">Phone front photo</string>
+    <string name="cd_phone_back_photo">Phone back photo</string>
+    <string name="cd_scan_imei">Scan IMEI barcode with camera</string>
+</resources>

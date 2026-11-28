@@ -1,0 +1,140 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Shop user account with shop access permission and partner scope.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated user UID." },
+        "name": { "type": "string", "description": "Display name." },
+        "email": { "type": "string", "description": "User email address." },
+        "shopAccess": { "type": "boolean", "description": "Whether the user has shop access." },
+        "partner": { "type": "string", "description": "Partner / shop workspace identifier." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "name", "email", "shopAccess", "partner", "createdAt", "updatedAt"]
+    },
+    "Phone": {
+      "title": "Phone",
+      "description": "Phone inventory unit tracked by IMEI and AFN pricing.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "partner": { "type": "string" },
+        "imei": { "type": "string" },
+        "model": { "type": "string" },
+        "brand": {
+          "type": "string",
+          "enum": ["Apple", "Samsung", "Xiaomi", "Oppo", "Vivo", "Realme", "Google", "OnePlus", "Nokia", "Huawei", "Other"]
+        },
+        "condition": {
+          "type": "string",
+          "enum": ["New", "Like New", "Used - Good", "Used - Fair", "Refurbished", "For Parts"]
+        },
+        "stockStatus": {
+          "type": "string",
+          "enum": ["In Stock", "Reserved", "Sold", "In Repair"]
+        },
+        "purchasePriceAfn": { "type": "number" },
+        "askingPriceAfn": { "type": "number" },
+        "frontPhoto": { "type": "string" },
+        "backPhoto": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "partner", "imei", "model", "brand", "condition", "stockStatus", "purchasePriceAfn", "askingPriceAfn", "createdAt", "updatedAt"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Phone sale transaction in AFN linked to a phone record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "partner": { "type": "string" },
+        "saleDate": { "type": "string" },
+        "priceAfn": { "type": "number" },
+        "purchaseCostAfn": { "type": "number" },
+        "profitAfn": { "type": "number" },
+        "paymentReceived": { "type": "boolean" },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["Cash", "Bank Transfer", "Mobile Money", "Credit / Installment", "Card"]
+        },
+        "phoneId": { "type": "string" },
+        "phoneSummary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "partner", "saleDate", "priceAfn", "purchaseCostAfn", "profitAfn", "paymentReceived", "paymentMethod", "phoneId", "phoneSummary", "createdAt", "updatedAt"]
+    },
+    "RepairJob": {
+      "title": "RepairJob",
+      "description": "Device repair ticket with customer info, status, and AFN charges.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "partner": { "type": "string" },
+        "customer": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "model": { "type": "string" },
+        "problem": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["Received", "Diagnosing", "Waiting Parts", "Repairing", "Ready", "Delivered", "Cancelled"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["Unpaid", "Partial", "Paid", "Refunded"]
+        },
+        "estimatedChargeAfn": { "type": "number" },
+        "actualChargeAfn": { "type": "number" },
+        "amountPaidAfn": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "partner", "customer", "phoneNumber", "model", "problem", "status", "paymentStatus", "estimatedChargeAfn", "actualChargeAfn", "amountPaidAfn", "createdAt", "updatedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Shop operating expense in AFN.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "partner": { "type": "string" },
+        "expenseDate": { "type": "string" },
+        "amountAfn": { "type": "number" },
+        "category": {
+          "type": "string",
+          "enum": ["Rent", "Utilities", "Parts & Tools", "Staff Salary", "Marketing", "Transport", "Other"]
+        },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "partner", "expenseDate", "amountAfn", "category", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Authenticated shop user profile and access flags."
+    },
+    "/users/{userId}/phones/{phoneId}": {
+      "schema": { "$ref": "#/entities/Phone" },
+      "description": "Phone inventory items belonging to the shop user."
+    },
+    "/users/{userId}/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/Sale" },
+      "description": "Sales history records belonging to the shop user."
+    },
+    "/users/{userId}/repairs/{repairId}": {
+      "schema": { "$ref": "#/entities/RepairJob" },
+      "description": "Repair job records belonging to the shop user."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Expense records belonging to the shop user."
+    }
+  }
+}
