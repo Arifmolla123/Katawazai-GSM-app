@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/ic_katawazai_foreground_1795864651454"
+        android:drawable="@drawable/ic_katawazai_logo"
         android:gravity="center" />
 </layer-list>

@@ -17,11 +17,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MonetizationOn
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
@@ -31,14 +34,16 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -49,18 +54,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.PaymentMethod
 import com.example.data.Phone
 import com.example.data.Sale
 import com.example.data.ShopFormatters
 import com.example.data.ShopUser
-import com.example.data.StockStatus
 import com.example.ui.components.EmptyStateBanner
+import com.example.ui.components.ExecutiveHeroCard
+import com.example.ui.components.IconBadge
 import com.example.ui.components.OptionChipSelector
 import com.example.ui.components.ResponsiveScreenContainer
 import com.example.ui.components.SectionCard
@@ -96,6 +105,8 @@ fun SalesScreen(
 
     val totalRevenue = filteredSales.sumOf { it.priceAfn }
     val totalProfit = filteredSales.sumOf { it.profitAfn }
+    val paidCount = filteredSales.count { it.paymentReceived }
+    val collectionRatio = if (filteredSales.isEmpty()) 1f else (paidCount.toFloat() / filteredSales.size.toFloat())
 
     Scaffold(
         topBar = {
@@ -108,6 +119,8 @@ fun SalesScreen(
             if (user?.shopAccess != false) {
                 FloatingActionButton(
                     onClick = onAddSale,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.testTag("add_sale_fab")
                 ) {
                     Icon(Icons.Filled.Add, contentDescription = "Record new sale")
@@ -127,35 +140,74 @@ fun SalesScreen(
 
         ResponsiveScreenContainer(modifier = Modifier.padding(innerPadding)) {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                SectionCard {
+                ExecutiveHeroCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = "FILTERED REVENUE",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFFFECACA)
+                            )
+                            Text(
+                                text = ShopFormatters.formatAfn(totalRevenue),
+                                style = MaterialTheme.typography.headlineSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                text = "NET PROFIT",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFFFECACA)
+                            )
+                            Text(
+                                text = ShopFormatters.formatAfn(totalProfit),
+                                style = MaterialTheme.typography.titleLarge.copy(fontFamily = JetBrainsMonoFontFamily),
+                                fontWeight = FontWeight.Bold,
+                                color = if (totalProfit >= 0) Color(0xFF86EFAC) else Color(0xFFFCA5A5)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Column {
-                            Text("Revenue", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(
-                                ShopFormatters.formatAfn(totalRevenue),
-                                style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFontFamily),
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text("Profit", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(
-                                ShopFormatters.formatAfn(totalProfit),
-                                style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFontFamily),
-                                color = if (totalProfit >= 0) StatusSuccess else MaterialTheme.colorScheme.error
-                            )
-                        }
+                        Text(
+                            text = "Paid Invoices ($paidCount/${filteredSales.size})",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.85f)
+                        )
+                        Text(
+                            text = "${(collectionRatio * 100).toInt()}%",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                            color = Color(0xFFFCA5A5)
+                        )
                     }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    LinearProgressIndicator(
+                        progress = { collectionRatio },
+                        color = Color(0xFFEF4444),
+                        trackColor = Color.White.copy(alpha = 0.18f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                    )
                 }
+
                 Spacer(modifier = Modifier.height(10.dp))
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     placeholder = { Text("Search phone, date, or partner...") },
                     leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    shape = RoundedCornerShape(14.dp),
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -173,6 +225,10 @@ fun SalesScreen(
                             selected = selectedMethod == method,
                             onClick = { selectedMethod = method },
                             label = { Text(method) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            ),
                             modifier = Modifier.minimumInteractiveComponentSize()
                         )
                     }
@@ -180,7 +236,7 @@ fun SalesScreen(
             }
 
             LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 92.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (filteredSales.isEmpty()) {
@@ -195,6 +251,7 @@ fun SalesScreen(
                     }
                 } else {
                     items(filteredSales, key = { it.id }) { sale ->
+                        val paymentTint = if (sale.paymentReceived) StatusSuccess else StatusWarning
                         SectionCard(
                             modifier = Modifier
                                 .clickable { onOpenSale(sale.id) }
@@ -202,36 +259,49 @@ fun SalesScreen(
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                IconBadge(
+                                    icon = Icons.Filled.PointOfSale,
+                                    tint = paymentTint,
+                                    size = 44.dp,
+                                    iconSize = 22.dp
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = sale.phoneSummary,
                                         style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = "${sale.saleDate} • ${sale.paymentMethod}",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
-                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Spacer(modifier = Modifier.height(6.dp))
                                     StatusPill(
                                         text = if (sale.paymentReceived) "Paid" else "Pending Payment",
-                                        containerColor = (if (sale.paymentReceived) StatusSuccess else StatusWarning).copy(alpha = 0.16f),
-                                        contentColor = if (sale.paymentReceived) StatusSuccess else StatusWarning
+                                        containerColor = paymentTint.copy(alpha = 0.16f),
+                                        contentColor = paymentTint
                                     )
                                 }
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text(
                                         text = ShopFormatters.formatAfn(sale.priceAfn),
                                         style = MaterialTheme.typography.titleSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                                        fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                     Text(
-                                        text = "Profit: ${ShopFormatters.formatAfn(sale.profitAfn)}",
-                                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                                        text = "${if (sale.profitAfn >= 0) "+" else ""}${ShopFormatters.formatAfn(sale.profitAfn)}",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                                        fontWeight = FontWeight.SemiBold,
                                         color = if (sale.profitAfn >= 0) StatusSuccess else MaterialTheme.colorScheme.error
                                     )
                                 }
@@ -344,6 +414,18 @@ fun SaleDetailScreen(
                 .padding(16.dp)
         ) {
             SectionCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBadge(
+                        icon = Icons.Filled.PointOfSale,
+                        tint = MaterialTheme.colorScheme.primary,
+                        size = 36.dp,
+                        iconSize = 18.dp
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text("Device & Sale Date", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+
                 ExposedDropdownMenuBox(
                     expanded = phoneMenuExpanded,
                     onExpandedChange = { phoneMenuExpanded = !phoneMenuExpanded }
@@ -353,6 +435,7 @@ fun SaleDetailScreen(
                         onValueChange = {},
                         readOnly = true,
                         label = { Text("Link Phone from Inventory") },
+                        shape = RoundedCornerShape(14.dp),
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = phoneMenuExpanded) },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -394,6 +477,7 @@ fun SaleDetailScreen(
                     onValueChange = { phoneSummary = it },
                     label = { Text("Phone Summary / Model *") },
                     placeholder = { Text("e.g., iPhone 14 Pro 128GB") },
+                    shape = RoundedCornerShape(14.dp),
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -405,13 +489,29 @@ fun SaleDetailScreen(
                     value = saleDate,
                     onValueChange = { saleDate = it },
                     label = { Text("Sale Date *") },
+                    shape = RoundedCornerShape(14.dp),
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("sale_date_input")
                 )
+            }
 
+            Spacer(modifier = Modifier.height(14.dp))
+
+            SectionCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBadge(
+                        icon = Icons.Filled.MonetizationOn,
+                        tint = StatusSuccess,
+                        size = 36.dp,
+                        iconSize = 18.dp
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text("AFN Pricing & Profit", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                }
                 Spacer(modifier = Modifier.height(12.dp))
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -420,6 +520,7 @@ fun SaleDetailScreen(
                         value = priceText,
                         onValueChange = { priceText = it },
                         label = { Text("Sale Price (AFN)") },
+                        shape = RoundedCornerShape(14.dp),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier
@@ -430,6 +531,7 @@ fun SaleDetailScreen(
                         value = costText,
                         onValueChange = { costText = it },
                         label = { Text("Purchase Cost (AFN)") },
+                        shape = RoundedCornerShape(14.dp),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier
@@ -438,14 +540,46 @@ fun SaleDetailScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Calculated Profit: ${ShopFormatters.formatAfn(profitVal)}",
-                    style = MaterialTheme.typography.titleSmall.copy(fontFamily = JetBrainsMonoFontFamily),
-                    color = if (profitVal >= 0) StatusSuccess else MaterialTheme.colorScheme.error
-                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    color = (if (profitVal >= 0) StatusSuccess else MaterialTheme.colorScheme.error).copy(alpha = 0.12f),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Calculated Profit",
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                        Text(
+                            text = ShopFormatters.formatAfn(profitVal),
+                            style = MaterialTheme.typography.titleSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                            fontWeight = FontWeight.Bold,
+                            color = if (profitVal >= 0) StatusSuccess else MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
 
+            Spacer(modifier = Modifier.height(14.dp))
+
+            SectionCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBadge(
+                        icon = Icons.Filled.Payments,
+                        tint = StatusWarning,
+                        size = 36.dp,
+                        iconSize = 18.dp
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text("Payment & Partner", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                }
                 Spacer(modifier = Modifier.height(12.dp))
+
                 OptionChipSelector(
                     label = "Payment Method",
                     options = PaymentMethod.entries.map { it.label },
@@ -487,6 +621,7 @@ fun SaleDetailScreen(
                     value = partner,
                     onValueChange = { partner = it },
                     label = { Text("Partner *") },
+                    shape = RoundedCornerShape(14.dp),
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -528,13 +663,15 @@ fun SaleDetailScreen(
                         }
                     }
                 },
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .height(54.dp)
                     .testTag("save_sale_button")
             ) {
                 Text(if (existingSale == null) "Save Sale" else "Update Sale")
             }
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }

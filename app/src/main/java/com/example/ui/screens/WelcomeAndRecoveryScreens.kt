@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -48,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -59,10 +62,15 @@ import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.data.AuthHelper
+import com.example.ui.components.IconBadge
+import com.example.ui.components.KatawazaiBrandBanner
 import com.example.ui.components.ResponsiveScreenContainer
 import com.example.ui.components.SectionCard
 import com.example.ui.components.ShopTopBar
 import com.example.ui.components.StatusPill
+import com.example.ui.theme.StatusInfo
+import com.example.ui.theme.StatusSuccess
+import com.example.ui.theme.StatusWarning
 
 @Composable
 fun WelcomeScreen(
@@ -82,7 +90,8 @@ fun WelcomeScreen(
                 Brush.verticalGradient(
                     colors = listOf(
                         MaterialTheme.colorScheme.background,
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
                     )
                 )
             )
@@ -93,57 +102,52 @@ fun WelcomeScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
-            StatusPill(
-                text = "PHONE SHOP MANAGER • AFN",
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    shape = androidx.compose.foundation.shape.CircleShape,
+                    border = BorderStroke(1.5.dp, Color(0xFFEF4444).copy(alpha = 0.65f)),
+                    shadowElevation = 6.dp
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_katawazai_logo),
+                        contentDescription = stringResource(R.string.app_name),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(58.dp)
+                    )
+                }
+                Column {
+                    StatusPill(
+                        text = "EXECUTIVE SHOP SUITE • AFN",
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.tagline_shop_manager),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(190.dp)
-                    .clip(RoundedCornerShape(22.dp))
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_shop_hero_1795864652674),
-                    contentDescription = stringResource(R.string.cd_hero_banner),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(Color.Transparent, Color(0xCC0B1220))
-                            )
-                        )
-                        .padding(16.dp),
-                    contentAlignment = Alignment.BottomStart
-                ) {
-                    Text(
-                        text = "Track IMEI stock, AFN profit, repair bench tickets & shop expenses in real time.",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = Color.White
-                    )
-                }
-            }
+            KatawazaiBrandBanner(
+                subtitle = "Buy • Repair • Upgrade",
+                badgeText = "MOBILE STORE • AFN SUITE",
+                compact = false
+            )
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -152,26 +156,30 @@ fun WelcomeScreen(
                 FeatureHighlightMini(
                     icon = Icons.Filled.Inventory2,
                     label = "IMEI Stock",
+                    tint = StatusInfo,
                     modifier = Modifier.weight(1f)
                 )
                 FeatureHighlightMini(
                     icon = Icons.Filled.PointOfSale,
                     label = "AFN Sales",
+                    tint = StatusSuccess,
                     modifier = Modifier.weight(1f)
                 )
                 FeatureHighlightMini(
                     icon = Icons.Filled.Build,
                     label = "Repairs",
+                    tint = StatusWarning,
                     modifier = Modifier.weight(1f)
                 )
                 FeatureHighlightMini(
                     icon = Icons.Filled.QrCodeScanner,
                     label = "Live Scan",
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f)
                 )
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             SectionCard {
                 Text(
@@ -181,7 +189,7 @@ fun WelcomeScreen(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Sign in with your Google account to sync shop records securely across your partner workspace.",
+                    text = "Sign in with Google to access your shop inventory, sales, repairs, expenses, and cloud backups.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -223,7 +231,7 @@ fun WelcomeScreen(
                     enabled = !isLoading,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
+                        .height(54.dp)
                         .testTag("google_sign_in_button")
                 ) {
                     if (isLoading) {
@@ -257,25 +265,28 @@ fun WelcomeScreen(
 
 @Composable
 private fun FeatureHighlightMini(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     label: String,
+    tint: Color,
     modifier: Modifier = Modifier
 ) {
     Surface(
         modifier = modifier,
         color = MaterialTheme.colorScheme.surface,
-        shape = MaterialTheme.shapes.medium,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
         tonalElevation = 1.dp
     ) {
         Column(
             modifier = Modifier.padding(vertical = 12.dp, horizontal = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp)
+            IconBadge(
+                icon = icon,
+                tint = tint,
+                size = 36.dp,
+                iconSize = 18.dp,
+                contentDescription = label
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
@@ -314,11 +325,9 @@ fun ResetPasswordScreen(
         ) {
             SectionCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Filled.LockReset,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(28.dp)
+                    IconBadge(
+                        icon = Icons.Filled.LockReset,
+                        tint = MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
@@ -328,7 +337,7 @@ fun ResetPasswordScreen(
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "Katawazai GSM uses Google Sign-In for passwordless shop authentication. If you lost access to your Google account or partner login, follow the steps below.",
+                    text = "Katawazai GSM uses Google Sign-In for passwordless shop authentication. If you lost access to your Google account or partner login, verify your email below.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

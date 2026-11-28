@@ -14,6 +14,7 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +38,7 @@ import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,9 +56,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -69,9 +73,11 @@ import com.example.data.Sale
 import com.example.data.ShopFormatters
 import com.example.data.ShopReportSummary
 import com.example.data.ShopUser
+import com.example.ui.components.IconBadge
 import com.example.ui.components.ResponsiveScreenContainer
 import com.example.ui.components.SectionCard
 import com.example.ui.components.ShopTopBar
+import com.example.ui.components.StatusPill
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
 import java.util.concurrent.Executors
@@ -136,7 +142,11 @@ fun BarcodeScannerScreen(
                                 .minimumInteractiveComponentSize()
                                 .testTag("scanner_torch_button")
                         ) {
-                            Icon(Icons.Filled.FlashlightOn, contentDescription = "Toggle flashlight")
+                            Icon(
+                                Icons.Filled.FlashlightOn,
+                                contentDescription = "Toggle flashlight",
+                                tint = if (torchEnabled) Color(0xFFF59E0B) else MaterialTheme.colorScheme.onSurface
+                            )
                         }
                     }
                 }
@@ -153,7 +163,8 @@ fun BarcodeScannerScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f),
+                        .weight(1f)
+                        .clip(RoundedCornerShape(20.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     if (hasCameraPermission) {
@@ -208,32 +219,43 @@ fun BarcodeScannerScreen(
                         )
                         Box(
                             modifier = Modifier
-                                .size(240.dp, 150.dp)
-                                .border(2.dp, Color(0xFF10B981), RoundedCornerShape(16.dp))
+                                .size(250.dp, 155.dp)
+                                .border(2.5.dp, Color(0xFFEF4444), RoundedCornerShape(18.dp))
+                        )
+                        StatusPill(
+                            text = "Align IMEI barcode or QR inside frame",
+                            containerColor = Color(0xFF0A0809).copy(alpha = 0.82f),
+                            contentColor = Color.White,
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = 14.dp)
                         )
                     } else {
                         SectionCard {
                             Column(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 12.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Icon(
-                                    Icons.Filled.CameraAlt,
-                                    contentDescription = null,
+                                IconBadge(
+                                    icon = Icons.Filled.CameraAlt,
                                     tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(48.dp)
+                                    size = 56.dp,
+                                    iconSize = 28.dp
                                 )
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Text("Camera Permission Needed", style = MaterialTheme.typography.titleMedium)
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text("Camera Permission Needed", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
                                     "Grant camera permission to scan IMEI barcodes and QR codes live.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                Spacer(modifier = Modifier.height(12.dp))
+                                Spacer(modifier = Modifier.height(14.dp))
                                 Button(
                                     onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+                                    shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
                                         .testTag("grant_camera_permission_button")
@@ -246,7 +268,7 @@ fun BarcodeScannerScreen(
                 }
 
                 SectionCard {
-                    Text("Manual Entry Fallback", style = MaterialTheme.typography.titleSmall)
+                    Text("Manual Entry Fallback", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -257,6 +279,7 @@ fun BarcodeScannerScreen(
                             value = manualCode,
                             onValueChange = { manualCode = it },
                             placeholder = { Text("Enter IMEI or QR code") },
+                            shape = RoundedCornerShape(14.dp),
                             singleLine = true,
                             modifier = Modifier
                                 .weight(1f)
@@ -268,7 +291,9 @@ fun BarcodeScannerScreen(
                                     onCodeScanned(manualCode.trim())
                                 }
                             },
+                            shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
+                                .height(54.dp)
                                 .minimumInteractiveComponentSize()
                                 .testTag("apply_manual_scan_button")
                         ) {
@@ -387,6 +412,10 @@ fun WebPagesScreen(
                                 customRouteInput = page
                             },
                             label = { Text("/$page") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            ),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("web_tab_$page")
@@ -403,6 +432,7 @@ fun WebPagesScreen(
                         value = customRouteInput,
                         onValueChange = { customRouteInput = it },
                         label = { Text("Test web route") },
+                        shape = RoundedCornerShape(14.dp),
                         singleLine = true,
                         modifier = Modifier
                             .weight(1f)
@@ -410,14 +440,18 @@ fun WebPagesScreen(
                     )
                     Button(
                         onClick = { activeRoute = customRouteInput },
-                        modifier = Modifier.minimumInteractiveComponentSize()
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .height(54.dp)
+                            .minimumInteractiveComponentSize()
                     ) {
                         Text("Open")
                     }
                 }
 
                 Surface(
-                    shape = MaterialTheme.shapes.medium,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)

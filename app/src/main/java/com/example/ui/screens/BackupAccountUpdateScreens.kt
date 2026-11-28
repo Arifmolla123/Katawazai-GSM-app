@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,22 +15,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Api
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LockReset
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -47,11 +52,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
+import com.example.R
 import com.example.data.ApiConnectorResult
 import com.example.data.AuthHelper
 import com.example.data.BackupAndWebExporter
@@ -61,13 +71,16 @@ import com.example.data.RepairJob
 import com.example.data.Sale
 import com.example.data.ShopFormatters
 import com.example.data.ShopUser
+import com.example.ui.components.IconBadge
 import com.example.ui.components.OptionChipSelector
 import com.example.ui.components.ResponsiveScreenContainer
 import com.example.ui.components.SectionCard
 import com.example.ui.components.ShopTopBar
 import com.example.ui.components.StatusPill
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.StatusInfo
 import com.example.ui.theme.StatusSuccess
+import com.example.ui.theme.StatusWarning
 
 @Composable
 fun DataBackupScreen(
@@ -118,37 +131,74 @@ fun DataBackupScreen(
                 .padding(16.dp)
         ) {
             SectionCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Backup, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text("Firestore Cloud Snapshot", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconBadge(
+                            icon = Icons.Filled.CloudDone,
+                            tint = StatusSuccess,
+                            size = 40.dp,
+                            iconSize = 20.dp
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text("Firestore Cloud Snapshot", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = "Real-time partner workspace sync",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    StatusPill(
+                        text = "Live",
+                        containerColor = StatusSuccess.copy(alpha = 0.16f),
+                        contentColor = StatusSuccess
+                    )
                 }
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "All shop records are synced in real time to Firebase Firestore under your authenticated partner workspace.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = "Phones: ${phones.size}  •  Sales: ${sales.size}  •  Repairs: ${repairs.size}  •  Expenses: ${expenses.size}",
-                    style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFontFamily),
-                    color = MaterialTheme.colorScheme.primary
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SnapshotStatTile(label = "Phones", count = phones.size, modifier = Modifier.weight(1f))
+                    SnapshotStatTile(label = "Sales", count = sales.size, modifier = Modifier.weight(1f))
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SnapshotStatTile(label = "Repairs", count = repairs.size, modifier = Modifier.weight(1f))
+                    SnapshotStatTile(label = "Expenses", count = expenses.size, modifier = Modifier.weight(1f))
+                }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
             SectionCard {
-                Text("Export & Portability", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBadge(
+                        icon = Icons.Filled.Backup,
+                        tint = MaterialTheme.colorScheme.primary,
+                        size = 40.dp,
+                        iconSize = 20.dp
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text("Export & Portability", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                }
+                Spacer(modifier = Modifier.height(14.dp))
                 Button(
                     onClick = {
                         createJsonLauncher.launch("katawazai_gsm_backup_${ShopFormatters.todayIso()}.json")
                     },
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
+                        .height(50.dp)
                         .testTag("download_json_backup_button")
                 ) {
                     Icon(Icons.Filled.Download, contentDescription = null)
@@ -165,9 +215,10 @@ fun DataBackupScreen(
                         }
                         context.startActivity(Intent.createChooser(intent, "Share Backup JSON"))
                     },
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
+                        .height(50.dp)
                         .testTag("share_json_backup_button")
                 ) {
                     Icon(Icons.Filled.Share, contentDescription = null)
@@ -177,9 +228,10 @@ fun DataBackupScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 FilledTonalButton(
                     onClick = onOpenWebBackupPage,
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
+                        .height(50.dp)
                         .testTag("open_web_backup_export_button")
                 ) {
                     Icon(Icons.Filled.Language, contentDescription = null)
@@ -191,6 +243,33 @@ fun DataBackupScreen(
                     Text(exportStatus!!, style = MaterialTheme.typography.bodySmall, color = StatusSuccess)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SnapshotStatTile(
+    label: String,
+    count: Int,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFontFamily),
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
     }
 }
@@ -243,8 +322,13 @@ fun AccountBackupScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Person, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(modifier = Modifier.width(8.dp))
+                        IconBadge(
+                            icon = Icons.Filled.Person,
+                            tint = MaterialTheme.colorScheme.primary,
+                            size = 40.dp,
+                            iconSize = 20.dp
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
                         Text("User & Shop Access", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }
                     StatusPill(
@@ -254,11 +338,12 @@ fun AccountBackupScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Name *") },
+                    shape = RoundedCornerShape(14.dp),
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -269,6 +354,7 @@ fun AccountBackupScreen(
                     value = email,
                     onValueChange = { email = it },
                     label = { Text("Email *") },
+                    shape = RoundedCornerShape(14.dp),
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -279,11 +365,14 @@ fun AccountBackupScreen(
                     value = partner,
                     onValueChange = { partner = it },
                     label = { Text("Partner Workspace *") },
+                    shape = RoundedCornerShape(14.dp),
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("account_partner_input")
                 )
+                Spacer(modifier = Modifier.height(12.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -291,7 +380,7 @@ fun AccountBackupScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Shop Access (Yes / No)", style = MaterialTheme.typography.bodyLarge)
+                        Text("Shop Access (Yes / No)", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                         Text(
                             "Only users with shop access can view shop records.",
                             style = MaterialTheme.typography.bodySmall,
@@ -314,9 +403,10 @@ fun AccountBackupScreen(
                             shopAccess
                         )
                     },
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
+                        .height(50.dp)
                         .testTag("save_account_button")
                 ) {
                     Text("Save Account Settings")
@@ -327,22 +417,29 @@ fun AccountBackupScreen(
 
             SectionCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Api, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("API Connector (Default Call)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    IconBadge(
+                        icon = Icons.Filled.Api,
+                        tint = StatusInfo,
+                        size = 40.dp,
+                        iconSize = 20.dp
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text("API Connector (Default Call)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "Test empty default call or custom HTTPS endpoint",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "Configured with an empty default call. Leave URL blank to test the empty default call or enter an HTTPS endpoint.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 OutlinedTextField(
                     value = apiUrl,
                     onValueChange = { apiUrl = it },
                     label = { Text("Endpoint URL (optional)") },
                     placeholder = { Text("Empty default call") },
+                    shape = RoundedCornerShape(14.dp),
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -362,6 +459,7 @@ fun AccountBackupScreen(
                         value = apiBody,
                         onValueChange = { apiBody = it },
                         label = { Text("JSON Body") },
+                        shape = RoundedCornerShape(14.dp),
                         minLines = 2,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -370,9 +468,10 @@ fun AccountBackupScreen(
                 FilledTonalButton(
                     onClick = { onRunApiCall(apiUrl, apiMethod, apiBody) },
                     enabled = !apiResult.isLoading,
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
+                        .height(50.dp)
                         .testTag("run_api_connector_button")
                 ) {
                     if (apiResult.isLoading) {
@@ -385,18 +484,19 @@ fun AccountBackupScreen(
                     Spacer(modifier = Modifier.height(10.dp))
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = MaterialTheme.shapes.small,
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(modifier = Modifier.padding(10.dp)) {
+                        Column(modifier = Modifier.padding(12.dp)) {
                             Text(
                                 text = "Target: ${apiResult.url} • Status: ${apiResult.statusCode ?: "N/A"} • ${apiResult.latencyMs ?: 0} ms",
-                                style = MaterialTheme.typography.labelSmall
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                                color = MaterialTheme.colorScheme.primary
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = apiResult.errorMessage ?: apiResult.responseBody,
-                                style = MaterialTheme.typography.bodySmall
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMonoFontFamily)
                             )
                         }
                     }
@@ -406,13 +506,23 @@ fun AccountBackupScreen(
             Spacer(modifier = Modifier.height(14.dp))
 
             SectionCard {
-                Text("Navigation & System", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBadge(
+                        icon = Icons.Filled.Settings,
+                        tint = StatusWarning,
+                        size = 40.dp,
+                        iconSize = 20.dp
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text("Navigation & System", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                }
+                Spacer(modifier = Modifier.height(12.dp))
                 OutlinedButton(
                     onClick = onOpenDataBackup,
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
+                        .height(48.dp)
                         .testTag("account_to_data_backup_button")
                 ) {
                     Icon(Icons.Filled.Backup, contentDescription = null)
@@ -422,9 +532,10 @@ fun AccountBackupScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedButton(
                     onClick = onOpenWebPortal,
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
+                        .height(48.dp)
                         .testTag("account_to_web_portal_button")
                 ) {
                     Icon(Icons.Filled.Language, contentDescription = null)
@@ -434,9 +545,10 @@ fun AccountBackupScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedButton(
                     onClick = onOpenResetPassword,
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
+                        .height(48.dp)
                         .testTag("account_to_reset_password_button")
                 ) {
                     Icon(Icons.Filled.LockReset, contentDescription = null)
@@ -446,9 +558,10 @@ fun AccountBackupScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedButton(
                     onClick = onOpenUpdateApp,
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
+                        .height(48.dp)
                         .testTag("account_to_update_app_button")
                 ) {
                     Icon(Icons.Filled.SystemUpdate, contentDescription = null)
@@ -458,10 +571,11 @@ fun AccountBackupScreen(
                 Spacer(modifier = Modifier.height(14.dp))
                 Button(
                     onClick = { AuthHelper.signOut(credentialManager, scope) },
+                    shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
+                        .height(50.dp)
                         .testTag("sign_out_button")
                 ) {
                     Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null)
@@ -469,6 +583,7 @@ fun AccountBackupScreen(
                     Text("Sign Out")
                 }
             }
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
@@ -497,37 +612,61 @@ fun UpdateAppScreen(
         ) {
             SectionCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.SystemUpdate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Text("Katawazai GSM v1.0.0", style = MaterialTheme.typography.titleLarge)
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_katawazai_logo),
+                        contentDescription = stringResource(R.string.app_name),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(58.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Katawazai GSM v1.0.0", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text(
                             "Build 1 • Production Shop Edition",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    StatusPill(
+                        text = "Latest",
+                        containerColor = StatusSuccess.copy(alpha = 0.16f),
+                        contentColor = StatusSuccess
+                    )
                 }
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(16.dp))
                 Button(
                     onClick = { checked = true },
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
+                        .height(50.dp)
                         .testTag("check_updates_button")
                 ) {
+                    Icon(Icons.Filled.SystemUpdate, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text("Check for Updates")
                 }
                 if (checked) {
                     Spacer(modifier = Modifier.height(12.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = StatusSuccess)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            "You are running the latest Katawazai GSM version (v1.0.0).",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = StatusSuccess
-                        )
+                    Surface(
+                        color = StatusSuccess.copy(alpha = 0.12f),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = StatusSuccess)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                "You are running the latest Katawazai GSM version (v1.0.0).",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = StatusSuccess
+                            )
+                        }
                     }
                 }
             }
@@ -536,15 +675,34 @@ fun UpdateAppScreen(
 
             SectionCard {
                 Text("What's Included in v1.0.0", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    "• 15 mobile shop views: Welcome, Recovery, Dashboard, Reports, Inventory, Phone, Sales, Sale, Repairs, Repair, Expenses, Expense, Data Backup, Account & Backup, and App Updates.\n" +
-                        "• 4 web companion pages: /index, /404, /reset_pw, and /backup_export.\n" +
-                        "• Native QR & Barcode Scanner Live powered by CameraX + ML Kit.\n" +
-                        "• Firestore real-time partner sync & AFN currency accounting.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                Spacer(modifier = Modifier.height(10.dp))
+                val features = listOf(
+                    "15 mobile shop views: Welcome, Recovery, Dashboard, Reports, Inventory, Phone, Sales, Sale, Repairs, Repair, Expenses, Expense, Data Backup, Account & Backup, and App Updates.",
+                    "4 web companion pages: /index, /404, /reset_pw, and /backup_export.",
+                    "Native QR & Barcode Scanner Live powered by CameraX + ML Kit.",
+                    "Firestore real-time partner sync & AFN currency accounting."
                 )
+                features.forEach { feature ->
+                    Row(
+                        modifier = Modifier.padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Icon(
+                            Icons.Filled.CheckCircle,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .padding(top = 2.dp)
+                                .size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = feature,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
         }
     }

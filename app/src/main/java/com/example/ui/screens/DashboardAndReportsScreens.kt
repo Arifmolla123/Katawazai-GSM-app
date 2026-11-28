@@ -1,7 +1,9 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,8 +20,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Build
@@ -29,9 +31,12 @@ import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -40,10 +45,15 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -54,6 +64,9 @@ import com.example.data.Sale
 import com.example.data.ShopFormatters
 import com.example.data.ShopReportSummary
 import com.example.data.ShopUser
+import com.example.ui.components.ExecutiveHeroCard
+import com.example.ui.components.IconBadge
+import com.example.ui.components.KatawazaiBrandBanner
 import com.example.ui.components.ResponsiveScreenContainer
 import com.example.ui.components.SectionCard
 import com.example.ui.components.ShopAccessBlockedCard
@@ -89,6 +102,7 @@ fun DashboardScreen(
             ShopTopBar(
                 title = "Katawazai GSM",
                 subtitle = user?.partner?.ifBlank { "Katawazai GSM" } ?: "Shop Command Center",
+                showBrandLogo = true,
                 onScanClick = onOpenScanner,
                 actions = {
                     IconButton(
@@ -119,42 +133,77 @@ fun DashboardScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = MaterialTheme.shapes.large,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(18.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Net Shop Position",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    KatawazaiBrandBanner(
+                        subtitle = "Buy • Repair • Upgrade",
+                        badgeText = user?.partner?.ifBlank { "TRUSTED PARTNER" }?.uppercase() ?: "TRUSTED PARTNER",
+                        compact = true
+                    )
+                }
+
+                item {
+                    ExecutiveHeroCard {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Filled.TrendingUp,
+                                    contentDescription = null,
+                                    tint = Color(0xFFFCA5A5),
+                                    modifier = Modifier.size(18.dp)
                                 )
-                                StatusPill(
-                                    text = if (user?.shopAccess == false) "Access: No" else "Access: Active",
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "NET SHOP POSITION",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Color(0xFFFECACA)
                                 )
                             }
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = ShopFormatters.formatAfn(summary.netProfitAfn),
-                                style = MaterialTheme.typography.displaySmall.copy(
-                                    fontFamily = JetBrainsMonoFontFamily
-                                ),
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            StatusPill(
+                                text = if (user?.shopAccess == false) "Access: No" else "Live Sync • Active",
+                                containerColor = Color(0xFFEF4444).copy(alpha = 0.28f),
+                                contentColor = Color(0xFFFEE2E2)
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "Sales profit + repair collections minus expenses",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = ShopFormatters.formatAfn(summary.netProfitAfn),
+                            style = MaterialTheme.typography.displaySmall.copy(
+                                fontFamily = JetBrainsMonoFontFamily
+                            ),
+                            color = Color.White
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        HorizontalDivider(color = Color.White.copy(alpha = 0.16f))
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            HeroMetricInline("Sales Profit", ShopFormatters.formatAfn(summary.totalSalesProfitAfn), Color(0xFF86EFAC))
+                            HeroMetricInline("Repairs Paid", ShopFormatters.formatAfn(summary.repairCollectedAfn), Color(0xFFFDE68A))
+                            Surface(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .clickable(onClick = onOpenScanner)
+                                    .minimumInteractiveComponentSize(),
+                                color = Color.White.copy(alpha = 0.14f),
+                                contentColor = Color.White
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Filled.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Scan", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                }
+                            }
                         }
                     }
                 }
@@ -165,16 +214,18 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         KpiMiniCard(
+                            icon = Icons.Filled.PhoneAndroid,
                             title = "In Stock",
-                            value = "${summary.inStockCount} units",
-                            subtitle = ShopFormatters.formatAfn(summary.inventoryAskingAfn),
+                            value = "${summary.inStockCount} / ${summary.totalPhones}",
+                            subtitle = "Asking: ${ShopFormatters.formatAfn(summary.inventoryAskingAfn)}",
                             accent = StatusInfo,
                             modifier = Modifier.weight(1f)
                         )
                         KpiMiniCard(
+                            icon = Icons.Filled.PointOfSale,
                             title = "Sales Revenue",
                             value = ShopFormatters.formatAfn(summary.totalSalesRevenueAfn),
-                            subtitle = "${summary.totalSalesCount} sales",
+                            subtitle = "${summary.totalSalesCount} closed deals",
                             accent = StatusSuccess,
                             modifier = Modifier.weight(1f)
                         )
@@ -187,18 +238,51 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         KpiMiniCard(
+                            icon = Icons.Filled.Build,
                             title = "Active Repairs",
-                            value = "${summary.activeRepairsCount} jobs",
-                            subtitle = "Paid: ${ShopFormatters.formatAfn(summary.repairCollectedAfn)}",
+                            value = "${summary.activeRepairsCount} open",
+                            subtitle = "Total: ${summary.totalRepairsCount} tickets",
                             accent = StatusWarning,
                             modifier = Modifier.weight(1f)
                         )
                         KpiMiniCard(
+                            icon = Icons.AutoMirrored.Filled.ReceiptLong,
                             title = "Expenses",
                             value = ShopFormatters.formatAfn(summary.totalExpensesAfn),
-                            subtitle = "Total shop spend",
+                            subtitle = "Shop overhead",
                             accent = StatusDanger,
                             modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
+                item {
+                    val stockReadyRatio = if (summary.totalPhones > 0) {
+                        summary.inStockCount.toFloat() / summary.totalPhones.toFloat()
+                    } else 0f
+                    val repairCollectRatio = if (summary.repairExpectedTotalAfn > 0) {
+                        (summary.repairCollectedAfn / summary.repairExpectedTotalAfn).toFloat().coerceIn(0f, 1f)
+                    } else 0f
+
+                    SectionCard {
+                        Text(
+                            text = "Shop Operations Health",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OperationProgressRow(
+                            label = "Ready Inventory Ratio",
+                            percentText = "${(stockReadyRatio * 100).toInt()}%",
+                            progress = stockReadyRatio,
+                            color = StatusInfo
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        OperationProgressRow(
+                            label = "Repair Fee Collection",
+                            percentText = "${(repairCollectRatio * 100).toInt()}%",
+                            progress = repairCollectRatio,
+                            color = StatusSuccess
                         )
                     }
                 }
@@ -217,6 +301,7 @@ fun DashboardScreen(
                         QuickActionButton(
                             icon = Icons.Filled.QrCodeScanner,
                             label = "Scan IMEI",
+                            tint = MaterialTheme.colorScheme.primary,
                             testTag = "quick_scan_button",
                             onClick = onOpenScanner,
                             modifier = Modifier.weight(1f)
@@ -224,6 +309,7 @@ fun DashboardScreen(
                         QuickActionButton(
                             icon = Icons.Filled.PhoneAndroid,
                             label = "+ Phone",
+                            tint = StatusInfo,
                             testTag = "quick_add_phone_button",
                             onClick = onAddPhone,
                             modifier = Modifier.weight(1f)
@@ -231,6 +317,7 @@ fun DashboardScreen(
                         QuickActionButton(
                             icon = Icons.Filled.PointOfSale,
                             label = "+ Sale",
+                            tint = StatusSuccess,
                             testTag = "quick_add_sale_button",
                             onClick = onAddSale,
                             modifier = Modifier.weight(1f)
@@ -244,6 +331,7 @@ fun DashboardScreen(
                         QuickActionButton(
                             icon = Icons.Filled.Build,
                             label = "+ Repair",
+                            tint = StatusWarning,
                             testTag = "quick_add_repair_button",
                             onClick = onAddRepair,
                             modifier = Modifier.weight(1f)
@@ -251,6 +339,7 @@ fun DashboardScreen(
                         QuickActionButton(
                             icon = Icons.AutoMirrored.Filled.ReceiptLong,
                             label = "+ Expense",
+                            tint = StatusDanger,
                             testTag = "quick_add_expense_button",
                             onClick = onAddExpense,
                             modifier = Modifier.weight(1f)
@@ -258,6 +347,7 @@ fun DashboardScreen(
                         QuickActionButton(
                             icon = Icons.Filled.Assessment,
                             label = "Reports",
+                            tint = MaterialTheme.colorScheme.tertiary,
                             testTag = "quick_reports_button",
                             onClick = onOpenReports,
                             modifier = Modifier.weight(1f)
@@ -316,11 +406,22 @@ fun DashboardScreen(
 
                 item {
                     SectionCard {
-                        Text(
-                            text = "Recent Sales (${recentSales.size})",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Recent Sales",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            StatusPill(
+                                text = "${recentSales.size} total",
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         Spacer(modifier = Modifier.height(8.dp))
                         if (recentSales.isEmpty()) {
                             Text(
@@ -329,15 +430,24 @@ fun DashboardScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         } else {
-                            recentSales.take(3).forEach { sale ->
+                            recentSales.take(3).forEachIndexed { index, sale ->
+                                if (index > 0) {
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+                                }
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable { onOpenSaleDetail(sale.id) }
-                                        .padding(vertical = 8.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                        .padding(vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    IconBadge(
+                                        icon = Icons.Filled.PointOfSale,
+                                        tint = StatusSuccess,
+                                        size = 36.dp,
+                                        iconSize = 18.dp
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = sale.phoneSummary,
@@ -357,6 +467,11 @@ fun DashboardScreen(
                                         style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFontFamily),
                                         color = MaterialTheme.colorScheme.primary
                                     )
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
                             }
                         }
@@ -365,11 +480,22 @@ fun DashboardScreen(
 
                 item {
                     SectionCard {
-                        Text(
-                            text = "Active Repair Queue (${activeRepairs.size})",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Active Repair Queue",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            StatusPill(
+                                text = "${activeRepairs.size} open",
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
                         Spacer(modifier = Modifier.height(8.dp))
                         if (activeRepairs.isEmpty()) {
                             Text(
@@ -378,15 +504,24 @@ fun DashboardScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         } else {
-                            activeRepairs.take(3).forEach { job ->
+                            activeRepairs.take(3).forEachIndexed { index, job ->
+                                if (index > 0) {
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+                                }
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable { onOpenRepairDetail(job.id) }
-                                        .padding(vertical = 8.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                        .padding(vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    IconBadge(
+                                        icon = Icons.Filled.Build,
+                                        tint = StatusWarning,
+                                        size = 36.dp,
+                                        iconSize = 18.dp
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = "${job.model} — ${job.customer}",
@@ -420,7 +555,52 @@ fun DashboardScreen(
 }
 
 @Composable
+private fun HeroMetricInline(label: String, value: String, color: Color) {
+    Column {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = Color(0xFFFECACA))
+        Text(
+            value,
+            style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFontFamily),
+            color = color
+        )
+    }
+}
+
+@Composable
+private fun OperationProgressRow(
+    label: String,
+    percentText: String,
+    progress: Float,
+    color: Color
+) {
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                percentText,
+                style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMonoFontFamily),
+                color = color
+            )
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        LinearProgressIndicator(
+            progress = { progress.coerceIn(0f, 1f) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(RoundedCornerShape(999.dp)),
+            color = color,
+            trackColor = color.copy(alpha = 0.16f)
+        )
+    }
+}
+
+@Composable
 private fun KpiMiniCard(
+    icon: ImageVector,
     title: String,
     value: String,
     subtitle: String,
@@ -428,19 +608,31 @@ private fun KpiMiniCard(
     modifier: Modifier = Modifier
 ) {
     SectionCard(modifier = modifier) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(4.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            IconBadge(
+                icon = icon,
+                tint = accent,
+                size = 30.dp,
+                iconSize = 16.dp
+            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = value,
             style = MaterialTheme.typography.titleMedium.copy(
                 fontFamily = JetBrainsMonoFontFamily,
                 fontWeight = FontWeight.Bold
             ),
-            color = accent,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -459,6 +651,7 @@ private fun KpiMiniCard(
 private fun QuickActionButton(
     icon: ImageVector,
     label: String,
+    tint: Color,
     testTag: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -469,18 +662,20 @@ private fun QuickActionButton(
             .clickable(onClick = onClick)
             .testTag(testTag),
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(14.dp),
-        tonalElevation = 2.dp
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
+        tonalElevation = 1.dp
     ) {
         Column(
             modifier = Modifier.padding(vertical = 12.dp, horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp)
+            IconBadge(
+                icon = icon,
+                tint = tint,
+                size = 38.dp,
+                iconSize = 20.dp,
+                contentDescription = label
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
@@ -520,11 +715,40 @@ fun ReportsScreen(
             return@Scaffold
         }
 
+        val salesMarginRatio = if (summary.totalSalesRevenueAfn > 0) {
+            (summary.totalSalesProfitAfn / summary.totalSalesRevenueAfn).toFloat().coerceIn(0f, 1f)
+        } else 0f
+        val repairCollectRatio = if (summary.repairExpectedTotalAfn > 0) {
+            (summary.repairCollectedAfn / summary.repairExpectedTotalAfn).toFloat().coerceIn(0f, 1f)
+        } else 0f
+
         ResponsiveScreenContainer(modifier = Modifier.padding(innerPadding)) {
             LazyColumn(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        RingGaugeCard(
+                            title = "Sales Margin",
+                            ratio = salesMarginRatio,
+                            color = StatusSuccess,
+                            subtitle = ShopFormatters.formatAfn(summary.totalSalesProfitAfn),
+                            modifier = Modifier.weight(1f)
+                        )
+                        RingGaugeCard(
+                            title = "Repair Collected",
+                            ratio = repairCollectRatio,
+                            color = StatusWarning,
+                            subtitle = ShopFormatters.formatAfn(summary.repairCollectedAfn),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
                 item {
                     SectionCard {
                         Text(
@@ -540,38 +764,63 @@ fun ReportsScreen(
                             Triple("Expenses", summary.totalExpensesAfn, StatusDanger)
                         )
                         val maxVal = bars.maxOf { it.second }.coerceAtLeast(1.0)
+                        val gridColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
                         Canvas(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(140.dp)
+                                .height(160.dp)
                         ) {
+                            val dash = PathEffect.dashPathEffect(floatArrayOf(10f, 10f))
+                            listOf(0.25f, 0.5f, 0.75f, 1f).forEach { yRatio ->
+                                val y = size.height * (1f - yRatio)
+                                drawLine(
+                                    color = gridColor,
+                                    start = Offset(0f, y),
+                                    end = Offset(size.width, y),
+                                    strokeWidth = 1.dp.toPx(),
+                                    pathEffect = dash
+                                )
+                            }
                             val barCount = bars.size
                             val slotW = size.width / barCount
-                            val barW = slotW * 0.55f
+                            val barW = slotW * 0.52f
                             bars.forEachIndexed { index, (_, amount, color) ->
                                 val ratio = (amount / maxVal).toFloat().coerceIn(0f, 1f)
-                                val barH = maxOf(6f, size.height * ratio)
+                                val barH = maxOf(8f, size.height * ratio)
                                 val left = index * slotW + (slotW - barW) / 2f
                                 drawRoundRect(
-                                    color = color,
+                                    brush = Brush.verticalGradient(
+                                        colors = listOf(color, color.copy(alpha = 0.55f))
+                                    ),
                                     topLeft = Offset(left, size.height - barH),
                                     size = Size(barW, barH),
-                                    cornerRadius = CornerRadius(12f, 12f)
+                                    cornerRadius = CornerRadius(14f, 14f)
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
                         bars.forEach { (label, amount, color) ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 3.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                    .padding(vertical = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(label, style = MaterialTheme.typography.bodyMedium, color = color)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(10.dp)
+                                            .clip(RoundedCornerShape(3.dp))
+                                            .background(color)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(label, style = MaterialTheme.typography.bodyMedium)
+                                }
                                 Text(
                                     ShopFormatters.formatAfn(amount),
-                                    style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFontFamily)
+                                    style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFontFamily),
+                                    color = color
                                 )
                             }
                         }
@@ -615,6 +864,62 @@ fun ReportsScreen(
 }
 
 @Composable
+private fun RingGaugeCard(
+    title: String,
+    ratio: Float,
+    color: Color,
+    subtitle: String,
+    modifier: Modifier = Modifier
+) {
+    SectionCard(modifier = modifier) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier.size(84.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                val track = color.copy(alpha = 0.16f)
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val strokeW = 9.dp.toPx()
+                    drawArc(
+                        color = track,
+                        startAngle = 0f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        style = Stroke(width = strokeW)
+                    )
+                    drawArc(
+                        color = color,
+                        startAngle = -90f,
+                        sweepAngle = 360f * ratio.coerceIn(0f, 1f),
+                        useCenter = false,
+                        style = Stroke(width = strokeW, cap = StrokeCap.Round)
+                    )
+                }
+                Text(
+                    text = "${(ratio * 100).toInt()}%",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = color
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(title, style = MaterialTheme.typography.labelLarge)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
 private fun BreakdownCard(
     title: String,
     items: List<Pair<String, String>>,
@@ -634,11 +939,14 @@ private fun BreakdownCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
-            items.forEach { (label, value) ->
+            items.forEachIndexed { idx, (label, value) ->
+                if (idx > 0) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.14f))
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 4.dp),
+                        .padding(vertical = 7.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(label, style = MaterialTheme.typography.bodyMedium)

@@ -12,18 +12,26 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,15 +47,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.Expense
 import com.example.data.ExpenseCategory
 import com.example.data.ShopFormatters
 import com.example.data.ShopUser
 import com.example.ui.components.EmptyStateBanner
+import com.example.ui.components.IconBadge
 import com.example.ui.components.OptionChipSelector
 import com.example.ui.components.ResponsiveScreenContainer
 import com.example.ui.components.SectionCard
@@ -56,6 +68,9 @@ import com.example.ui.components.ShopTopBar
 import com.example.ui.components.StatusPill
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.StatusDanger
+import com.example.ui.theme.StatusInfo
+import com.example.ui.theme.StatusSuccess
+import com.example.ui.theme.StatusWarning
 
 @Composable
 fun ExpensesScreen(
@@ -92,6 +107,8 @@ fun ExpensesScreen(
             if (user?.shopAccess != false) {
                 FloatingActionButton(
                     onClick = onAddExpense,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.testTag("add_expense_fab")
                 ) {
                     Icon(Icons.Filled.Add, contentDescription = "Add expense")
@@ -117,10 +134,31 @@ fun ExpensesScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Filtered Total Spend", style = MaterialTheme.typography.labelLarge)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconBadge(
+                                icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                                tint = StatusDanger,
+                                size = 40.dp,
+                                iconSize = 20.dp
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = "Filtered Total Spend",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "${filtered.size} expense records",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                         Text(
                             text = ShopFormatters.formatAfn(totalSpend),
                             style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFontFamily),
+                            fontWeight = FontWeight.Bold,
                             color = StatusDanger
                         )
                     }
@@ -131,6 +169,7 @@ fun ExpensesScreen(
                     onValueChange = { searchQuery = it },
                     placeholder = { Text("Search note, category, or date...") },
                     leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    shape = RoundedCornerShape(14.dp),
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -148,6 +187,10 @@ fun ExpensesScreen(
                             selected = selectedCategory == cat,
                             onClick = { selectedCategory = cat },
                             label = { Text(cat) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            ),
                             modifier = Modifier.minimumInteractiveComponentSize()
                         )
                     }
@@ -155,7 +198,7 @@ fun ExpensesScreen(
             }
 
             LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 92.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (filtered.isEmpty()) {
@@ -170,6 +213,7 @@ fun ExpensesScreen(
                     }
                 } else {
                     items(filtered, key = { it.id }) { exp ->
+                        val (catIcon, catTint) = expenseCategoryVisual(exp.category)
                         SectionCard(
                             modifier = Modifier
                                 .clickable { onOpenExpense(exp.id) }
@@ -177,30 +221,42 @@ fun ExpensesScreen(
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                IconBadge(
+                                    icon = catIcon,
+                                    tint = catTint,
+                                    size = 44.dp,
+                                    iconSize = 22.dp
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     StatusPill(
                                         text = exp.category,
-                                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                        containerColor = catTint.copy(alpha = 0.14f),
+                                        contentColor = catTint
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
                                         text = exp.note?.ifBlank { "No note" } ?: "No note",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.SemiBold
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = "${exp.expenseDate} • ${exp.partner}",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = ShopFormatters.formatAfn(exp.amountAfn),
+                                    text = "-${ShopFormatters.formatAfn(exp.amountAfn)}",
                                     style = MaterialTheme.typography.titleSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                                    fontWeight = FontWeight.Bold,
                                     color = StatusDanger
                                 )
                             }
@@ -210,6 +266,16 @@ fun ExpensesScreen(
             }
         }
     }
+}
+
+private fun expenseCategoryVisual(category: String): Pair<ImageVector, Color> = when (category) {
+    ExpenseCategory.RENT.label -> Icons.Filled.Home to StatusInfo
+    ExpenseCategory.UTILITIES.label -> Icons.Filled.Bolt to StatusWarning
+    ExpenseCategory.PARTS_TOOLS.label -> Icons.Filled.Build to StatusSuccess
+    ExpenseCategory.STAFF_SALARY.label -> Icons.Filled.People to Color(0xFF8B5CF6)
+    ExpenseCategory.MARKETING.label -> Icons.Filled.Category to Color(0xFFEC4899)
+    ExpenseCategory.TRANSPORT.label -> Icons.Filled.Category to Color(0xFF0EA5E9)
+    else -> Icons.Filled.Category to StatusDanger
 }
 
 @Composable
@@ -265,10 +331,23 @@ fun ExpenseDetailScreen(
                 .padding(16.dp)
         ) {
             SectionCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBadge(
+                        icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                        tint = StatusDanger,
+                        size = 36.dp,
+                        iconSize = 18.dp
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text("Expense Entry & Category", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+
                 OutlinedTextField(
                     value = expenseDate,
                     onValueChange = { expenseDate = it },
                     label = { Text("Date *") },
+                    shape = RoundedCornerShape(14.dp),
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -280,6 +359,7 @@ fun ExpenseDetailScreen(
                     value = amountText,
                     onValueChange = { amountText = it },
                     label = { Text("Amount (AFN) *") },
+                    shape = RoundedCornerShape(14.dp),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier
@@ -301,6 +381,7 @@ fun ExpenseDetailScreen(
                     value = note,
                     onValueChange = { note = it },
                     label = { Text("Note") },
+                    shape = RoundedCornerShape(14.dp),
                     minLines = 2,
                     maxLines = 4,
                     modifier = Modifier
@@ -313,6 +394,7 @@ fun ExpenseDetailScreen(
                     value = partner,
                     onValueChange = { partner = it },
                     label = { Text("Partner *") },
+                    shape = RoundedCornerShape(14.dp),
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -347,13 +429,15 @@ fun ExpenseDetailScreen(
                         }
                     }
                 },
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .height(54.dp)
                     .testTag("save_expense_button")
             ) {
                 Text(if (existingExpense == null) "Save Expense" else "Update Expense")
             }
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
