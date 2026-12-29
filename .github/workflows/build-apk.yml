@@ -73,8 +73,15 @@ jobs:
 
       - name: Check Firebase & Keystore config
         run: |
+          echo "Checking app/google-services.json..."
           if [ ! -f app/google-services.json ]; then
-            echo "::warning::app/google-services.json is missing! The APK will build safely, but Firebase login and cloud sync will show a setup notice until app/google-services.json is added."
+            echo "::error::app/google-services.json is MISSING! Make sure it is committed inside the app/ folder."
+            exit 1
+          fi
+          wc -c app/google-services.json
+          if ! grep -qE '"package_name"[[:space:]]*:[[:space:]]*"com\.katawazai\.gsm"' app/google-services.json; then
+            echo "::error::app/google-services.json does not contain package_name com.katawazai.gsm!"
+            exit 1
           fi
           if [ ! -f debug.keystore.base64 ]; then
             echo "::warning::debug.keystore.base64 is missing! Google Sign-In SHA-1 may not match Firebase unless debug.keystore.base64 is committed."
@@ -88,6 +95,15 @@ jobs:
             -Dorg.gradle.caching=false \
             -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" \
             -Dorg.gradle.workers.max=2
+
+      - name: Verify Firebase Resources Embedded in Build
+        run: |
+          VALUES_XML="app/build/generated/res/processDebugGoogleServices/values/values.xml"
+          if [ ! -f "$VALUES_XML" ] || ! grep -q 'name="google_app_id"' "$VALUES_XML"; then
+            echo "::error::Firebase google_app_id resource was NOT generated into $VALUES_XML!"
+            exit 1
+          fi
+          echo "Firebase resources verified in $VALUES_XML"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4

@@ -99,6 +99,7 @@ import com.example.ui.screens.WelcomeScreen
 import com.example.ui.theme.KatawazaiGsmTheme
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -160,16 +161,38 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun KatawazaiGsmApp() {
     val context = LocalContext.current
-    val firebaseReady = remember(context) {
+    val firebaseInitDiagnostic = remember(context) {
+        val appCtx = context.applicationContext ?: context
         try {
-            FirebaseApp.getApps(context).isNotEmpty() || FirebaseApp.initializeApp(context) != null
-        } catch (_: Exception) {
-            false
+            val initialized = if (FirebaseApp.getApps(appCtx).isNotEmpty()) {
+                true
+            } else {
+                val defaultApp = FirebaseApp.initializeApp(appCtx)
+                if (defaultApp != null) {
+                    true
+                } else {
+                    val options = FirebaseOptions.fromResource(appCtx)
+                    options != null && FirebaseApp.initializeApp(appCtx, options) != null
+                }
+            }
+            if (initialized) {
+                null
+            } else {
+                val pkg = appCtx.packageName
+                val res = appCtx.resources
+                val hasAppId = res.getIdentifier("google_app_id", "string", pkg) != 0
+                val hasApiKey = res.getIdentifier("google_api_key", "string", pkg) != 0
+                val hasProjectId = res.getIdentifier("project_id", "string", pkg) != 0
+                val hasWebClient = res.getIdentifier("default_web_client_id", "string", pkg) != 0
+                "Pkg: $pkg | google_app_id: $hasAppId | google_api_key: $hasApiKey | project_id: $hasProjectId | default_web_client_id: $hasWebClient"
+            }
+        } catch (t: Throwable) {
+            "Init error: ${t.javaClass.simpleName}: ${t.message ?: "unknown"}"
         }
     }
 
-    if (!firebaseReady) {
-        FirebaseConfigMissingScreen()
+    if (firebaseInitDiagnostic != null) {
+        FirebaseConfigMissingScreen(diagnostic = firebaseInitDiagnostic)
         return
     }
 
@@ -631,7 +654,7 @@ private fun AuthenticatedShopShell(viewModel: ShopViewModel) {
 }
 
 @Composable
-private fun FirebaseConfigMissingScreen() {
+private fun FirebaseConfigMissingScreen(diagnostic: String = "") {
     Scaffold { innerPadding ->
         ResponsiveScreenContainer(
             modifier = Modifier
@@ -672,6 +695,14 @@ private fun FirebaseConfigMissingScreen() {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
+                if (diagnostic.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = "Details: $diagnostic",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }
