@@ -47,6 +47,7 @@ service cloud.firestore {
              data.stockStatus in ['In Stock', 'Reserved', 'Sold', 'In Repair'] &&
              data.purchasePriceAfn is number && data.purchasePriceAfn >= 0 &&
              data.askingPriceAfn is number && data.askingPriceAfn >= 0 &&
+             (!('fundingSource' in data) || data.fundingSource in ['Wallet', 'Sales Money', 'Repair Money', 'External / Credit']) &&
              (!('frontPhoto' in data) || (data.frontPhoto is string && data.frontPhoto.size() <= 250000)) &&
              (!('backPhoto' in data) || (data.backPhoto is string && data.backPhoto.size() <= 250000)) &&
              data.createdAt is timestamp && data.createdAt <= request.time &&
@@ -95,6 +96,17 @@ service cloud.firestore {
              data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
 
+    function isValidWalletEntry(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.partner is string && data.partner.size() >= 1 && data.partner.size() <= 80 &&
+             data.entryDate is string && data.entryDate.size() >= 1 && data.entryDate.size() <= 40 &&
+             data.type in ['Deposit', 'Withdrawal'] &&
+             data.amountAfn is number && data.amountAfn >= 0 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
     match /users/{userId} {
       allow get: if isOwner(userId) && isValidId(userId);
       allow list: if isOwner(userId);
@@ -121,7 +133,7 @@ service cloud.firestore {
         allow create: if isOwner(userId) &&
                          isValidId(phoneId) &&
                          incoming().keys().hasAll(['userId', 'partner', 'imei', 'model', 'brand', 'condition', 'stockStatus', 'purchasePriceAfn', 'askingPriceAfn', 'createdAt', 'updatedAt']) &&
-                         incoming().keys().hasOnly(['userId', 'partner', 'imei', 'model', 'brand', 'condition', 'stockStatus', 'purchasePriceAfn', 'askingPriceAfn', 'frontPhoto', 'backPhoto', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'partner', 'imei', 'model', 'brand', 'condition', 'stockStatus', 'purchasePriceAfn', 'askingPriceAfn', 'fundingSource', 'frontPhoto', 'backPhoto', 'createdAt', 'updatedAt']) &&
                          isValidPhone(incoming(), userId);
 
         allow update: if isOwner(userId) &&
@@ -129,7 +141,7 @@ service cloud.firestore {
                          incoming().userId == existing().userId &&
                          incoming().createdAt == existing().createdAt &&
                          isValidPhone(incoming(), userId) &&
-                         incoming().diff(existing()).affectedKeys().hasOnly(['partner', 'imei', 'model', 'brand', 'condition', 'stockStatus', 'purchasePriceAfn', 'askingPriceAfn', 'frontPhoto', 'backPhoto', 'updatedAt']);
+                         incoming().diff(existing()).affectedKeys().hasOnly(['partner', 'imei', 'model', 'brand', 'condition', 'stockStatus', 'purchasePriceAfn', 'askingPriceAfn', 'fundingSource', 'frontPhoto', 'backPhoto', 'updatedAt']);
 
         allow delete: if isOwner(userId) && isValidId(phoneId);
       }
@@ -192,6 +204,26 @@ service cloud.firestore {
                          incoming().diff(existing()).affectedKeys().hasOnly(['partner', 'expenseDate', 'amountAfn', 'category', 'note', 'updatedAt']);
 
         allow delete: if isOwner(userId) && isValidId(expenseId);
+      }
+
+      match /wallet_entries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         incoming().keys().hasAll(['userId', 'partner', 'entryDate', 'type', 'amountAfn', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'partner', 'entryDate', 'type', 'amountAfn', 'note', 'createdAt', 'updatedAt']) &&
+                         isValidWalletEntry(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidWalletEntry(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['partner', 'entryDate', 'type', 'amountAfn', 'note', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(entryId);
       }
     }
   }

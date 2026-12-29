@@ -3,41 +3,92 @@ package com.example.data
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import android.util.Base64
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.content.FileProvider
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 object ImageUtils {
+    fun createTempCameraUri(context: Context, prefix: String = "phone"): Uri? {
+        return try {
+            val dir = File(context.cacheDir, "camera").apply { mkdirs() }
+            val file = File(dir, "${prefix}_${System.currentTimeMillis()}.jpg")
+            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     fun encodeUriToThumbnailBase64(context: Context, uri: Uri, maxDim: Int = 640): String? {
         return try {
+            val orientation = try {
+                context.contentResolver.openInputStream(uri)?.use { exifStream ->
+                    ExifInterface(exifStream).getAttributeInt(
+                        ExifInterface.TAG_ORIENTATION,
+                        ExifInterface.ORIENTATION_NORMAL
+                    )
+                } ?: ExifInterface.ORIENTATION_NORMAL
+            } catch (_: Exception) {
+                ExifInterface.ORIENTATION_NORMAL
+            }
+
             val input = context.contentResolver.openInputStream(uri) ?: return null
-            val original = input.use { BitmapFactory.decodeStream(it) } ?: return null
+            val rawBitmap = input.use { BitmapFactory.decodeStream(it) } ?: return null
+
+            val rotated = rotateBitmapIfNeeded(rawBitmap, orientation)
+            if (rotated != rawBitmap) rawBitmap.recycle()
+
             val ratio = minOf(
-                maxDim.toFloat() / original.width.coerceAtLeast(1),
-                maxDim.toFloat() / original.height.coerceAtLeast(1),
+                maxDim.toFloat() / rotated.width.coerceAtLeast(1),
+                maxDim.toFloat() / rotated.height.coerceAtLeast(1),
                 1f
             )
-            val targetW = (original.width * ratio).toInt().coerceAtLeast(1)
-            val targetH = (original.height * ratio).toInt().coerceAtLeast(1)
+            val targetW = (rotated.width * ratio).toInt().coerceAtLeast(1)
+            val targetH = (rotated.height * ratio).toInt().coerceAtLeast(1)
             val scaled = if (ratio < 1f) {
-                Bitmap.createScaledBitmap(original, targetW, targetH, true)
+                Bitmap.createScaledBitmap(rotated, targetW, targetH, true)
             } else {
-                original
+                rotated
             }
-            val baos = ByteArrayOutputStream()
-            scaled.compress(Bitmap.CompressFormat.JPEG, 76, baos)
-            if (scaled != original) scaled.recycle()
-            original.recycle()
-            val encoded = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
+            if (scaled != rotated) rotated.recycle()
+
+            var quality = 78
+            var encoded: String
+            do {
+                val baos = ByteArrayOutputStream()
+                scaled.compress(Bitmap.CompressFormat.JPEG, quality, baos)
+                encoded = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
+                quality -= 12
+            } while (encoded.length > 235000 && quality >= 30)
+
+            scaled.recycle()
             if (encoded.length > 240000) null else encoded
         } catch (_: Exception) {
             null
+        }
+    }
+
+    private fun rotateBitmapIfNeeded(bitmap: Bitmap, orientation: Int): Bitmap {
+        val degrees = when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+            else -> return bitmap
+        }
+        return try {
+            val matrix = Matrix().apply { postRotate(degrees) }
+            Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        } catch (_: Exception) {
+            bitmap
         }
     }
 

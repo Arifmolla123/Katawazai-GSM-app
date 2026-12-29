@@ -37,6 +37,7 @@ class ShopRepository(
     private fun salesCol(uid: String) = userDoc(uid).collection("sales")
     private fun repairsCol(uid: String) = userDoc(uid).collection("repairs")
     private fun expensesCol(uid: String) = userDoc(uid).collection("expenses")
+    private fun walletEntriesCol(uid: String) = userDoc(uid).collection("wallet_entries")
 
     fun observeUserProfile(userId: String): Flow<ShopUser?> = flow {
         val uid = requireUserId()
@@ -145,6 +146,7 @@ class ShopRepository(
             val brand = PhoneBrand.fromRaw(phone.brand).label
             val condition = PhoneCondition.fromRaw(phone.condition).label
             val stockStatus = StockStatus.fromRaw(phone.stockStatus).label
+            val fundingSource = FundingSource.fromRaw(phone.fundingSource).label
             val front = phone.frontPhoto?.takeIf { it.isNotBlank() && it.length <= 250000 }
             val back = phone.backPhoto?.takeIf { it.isNotBlank() && it.length <= 250000 }
 
@@ -161,6 +163,7 @@ class ShopRepository(
                     "stockStatus" to stockStatus,
                     "purchasePriceAfn" to phone.purchasePriceAfn,
                     "askingPriceAfn" to phone.askingPriceAfn,
+                    "fundingSource" to fundingSource,
                     "frontPhoto" to front,
                     "backPhoto" to back,
                     "createdAt" to FieldValue.serverTimestamp(),
@@ -180,6 +183,7 @@ class ShopRepository(
                     "stockStatus" to stockStatus,
                     "purchasePriceAfn" to phone.purchasePriceAfn,
                     "askingPriceAfn" to phone.askingPriceAfn,
+                    "fundingSource" to fundingSource,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
                 updates["frontPhoto"] = front ?: FieldValue.delete()
@@ -482,6 +486,85 @@ class ShopRepository(
             check(uid == userId)
             require(expenseId.isNotBlank())
             expensesCol(uid).document(expenseId).delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    fun observeWalletEntries(userId: String): Flow<List<WalletEntry>> = flow {
+        val uid = requireUserId()
+        check(uid == userId) { "Signed-in user mismatch" }
+        val path = "users/$uid/wallet_entries"
+        emitAll(
+            walletEntriesCol(uid).snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(WalletEntry::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                        .sortedByDescending { it.updatedAt ?: it.createdAt }
+                }
+                .catch { error -> logFlowError(error, OperationType.LIST, path, uid); throw error }
+        )
+    }
+
+    suspend fun upsertWalletEntry(userId: String, entry: WalletEntry): Result<String> {
+        var docPath = "users/$userId/wallet_entries"
+        return try {
+            val uid = requireUserId()
+            check(uid == userId)
+            val partner = entry.partner.trim().ifBlank { "Katawazai GSM" }.take(80)
+            val date = entry.entryDate.trim().take(40)
+            require(date.isNotEmpty()) { "Date is required" }
+            require(entry.amountAfn >= 0.0) { "Amount cannot be negative" }
+            val type = WalletEntryType.fromRaw(entry.type).label
+            val note = entry.note?.trim()?.takeIf { it.isNotEmpty() }?.take(500)
+
+            if (entry.id.isBlank()) {
+                val docRef = walletEntriesCol(uid).document()
+                docPath = docRef.path
+                val payload = mapOf(
+                    "userId" to uid,
+                    "partner" to partner,
+                    "entryDate" to date,
+                    "type" to type,
+                    "amountAfn" to entry.amountAfn,
+                    "note" to note,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ).filterValues { it != null }
+                docRef.set(payload).await()
+                Result.success(docRef.id)
+            } else {
+                val docRef = walletEntriesCol(uid).document(entry.id)
+                docPath = docRef.path
+                val updates = mutableMapOf<String, Any>(
+                    "partner" to partner,
+                    "entryDate" to date,
+                    "type" to type,
+                    "amountAfn" to entry.amountAfn,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                updates["note"] = note ?: FieldValue.delete()
+                docRef.update(updates).await()
+                Result.success(entry.id)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, if (entry.id.isBlank()) OperationType.CREATE else OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteWalletEntry(userId: String, entryId: String): Result<Unit> {
+        val docPath = "users/$userId/wallet_entries/$entryId"
+        return try {
+            val uid = requireUserId()
+            check(uid == userId)
+            require(entryId.isNotBlank())
+            walletEntriesCol(uid).document(entryId).delete().await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e

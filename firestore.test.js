@@ -229,3 +229,119 @@ test("Sales, Repairs, and Expenses CRUD and immutable createdAt guards", async (
     })
   );
 });
+
+test("Phones fundingSource validation and Wallet Entries CRUD/isolation", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const now = new Date(Date.now() - 5000);
+
+  // Valid fundingSource on phone create & update
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("phones").doc("phone_wallet").set({
+      userId: ALICE_UID,
+      partner: "Katawazai GSM",
+      imei: "356938035643899",
+      model: "Galaxy A55",
+      brand: "Samsung",
+      condition: "New",
+      stockStatus: "In Stock",
+      purchasePriceAfn: 22000,
+      askingPriceAfn: 25000,
+      fundingSource: "Sales Money",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("phones").doc("phone_wallet").update({
+      fundingSource: "Wallet",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Invalid fundingSource rejected
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("phones").doc("phone_bad_fund").set({
+      userId: ALICE_UID,
+      partner: "Katawazai GSM",
+      imei: "356938035643900",
+      model: "Galaxy A35",
+      brand: "Samsung",
+      condition: "New",
+      stockStatus: "In Stock",
+      purchasePriceAfn: 18000,
+      askingPriceAfn: 21000,
+      fundingSource: "Crypto Hack",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Wallet entry CRUD
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("wallet_entries").doc("w_1").set({
+      userId: ALICE_UID,
+      partner: "Katawazai GSM",
+      entryDate: "2026-12-28",
+      type: "Deposit",
+      amountAfn: 100000,
+      note: "Opening shop cash",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("wallet_entries").doc("w_1").update({
+      amountAfn: 120000,
+      type: "Deposit",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("wallet_entries").get()
+  );
+
+  // Invalid type & negative amount rejected
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("wallet_entries").doc("w_bad").set({
+      userId: ALICE_UID,
+      partner: "Katawazai GSM",
+      entryDate: "2026-12-28",
+      type: "Transfer",
+      amountAfn: 500,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("wallet_entries").doc("w_neg").set({
+      userId: ALICE_UID,
+      partner: "Katawazai GSM",
+      entryDate: "2026-12-28",
+      type: "Withdrawal",
+      amountAfn: -100,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Cross-user and unauthenticated denied
+  await assertFails(unauthDb.collection("users").doc(ALICE_UID).collection("wallet_entries").get());
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("wallet_entries").get());
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("wallet_entries").doc("w_hijack").set({
+      userId: ALICE_UID,
+      partner: "Katawazai GSM",
+      entryDate: "2026-12-28",
+      type: "Withdrawal",
+      amountAfn: 9999,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+});
+

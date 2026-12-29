@@ -72,8 +72,36 @@ import com.example.ui.theme.StatusInfo
 import com.example.ui.theme.StatusSuccess
 import com.example.ui.theme.StatusWarning
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.ButtonDefaults
+import com.example.ui.theme.JetBrainsMonoFontFamily
+
 @Composable
 fun WelcomeScreen(
+    isCheckingSession: Boolean = false,
     onAuthSuccess: () -> Unit,
     onNavigateResetPassword: () -> Unit
 ) {
@@ -82,72 +110,272 @@ fun WelcomeScreen(
     val credentialManager = remember { CredentialManager.create(context) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+    var revealContent by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        revealContent = true
+    }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.background,
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                    )
-                )
-            )
-            .systemBarsPadding()
+            .background(Color(0xFF070506))
     ) {
+        TechAnimatedLoginBackground()
+
         ResponsiveScreenContainer(
             modifier = Modifier
+                .systemBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .padding(horizontal = 20.dp, vertical = 20.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            Spacer(modifier = Modifier.height(6.dp))
+
+            AnimatedVisibility(
+                visible = revealContent,
+                enter = fadeIn(tween(380)) + slideInVertically(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    ),
+                    initialOffsetY = { -it / 4 }
+                )
             ) {
-                Surface(
-                    shape = androidx.compose.foundation.shape.CircleShape,
-                    border = BorderStroke(1.5.dp, Color(0xFFEF4444).copy(alpha = 0.65f)),
-                    shadowElevation = 6.dp
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_katawazai_logo),
-                        contentDescription = stringResource(R.string.app_name),
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(58.dp)
-                    )
-                }
-                Column {
+                    HeavyTechLogoHero()
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
                     StatusPill(
-                        text = "EXECUTIVE SHOP SUITE • AFN",
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        text = "KATAWAZAI GSM • EXECUTIVE SUITE",
+                        containerColor = Color(0xFFEF4444).copy(alpha = 0.20f),
+                        contentColor = Color(0xFFFCA5A5)
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
                     Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onBackground
+                        text = "KATAWAZAI GSM",
+                        style = MaterialTheme.typography.displaySmall.copy(
+                            letterSpacing = 1.4.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        ),
+                        color = Color.White,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = "Mobile Store • Buy • Repair • Upgrade",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFFFECACA),
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = "YOUR TRUSTED MOBILE PARTNER • AFN",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = JetBrainsMonoFontFamily,
+                            letterSpacing = 1.1.sp
+                        ),
+                        color = Color.White.copy(alpha = 0.62f),
+                        textAlign = TextAlign.Center
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.tagline_shop_manager),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
-            KatawazaiBrandBanner(
-                subtitle = "Buy • Repair • Upgrade",
-                badgeText = "MOBILE STORE • AFN SUITE",
-                compact = false
-            )
+            AnimatedVisibility(
+                visible = revealContent,
+                enter = fadeIn(tween(420, delayMillis = 90)) + slideInVertically(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    ),
+                    initialOffsetY = { it / 4 }
+                )
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(26.dp),
+                    color = Color(0xFF140B0D).copy(alpha = 0.94f),
+                    border = BorderStroke(
+                        1.2.dp,
+                        Brush.linearGradient(
+                            colors = listOf(
+                                Color(0xFFEF4444).copy(alpha = 0.72f),
+                                Color(0xFF7F1D1D).copy(alpha = 0.35f),
+                                Color(0xFFEF4444).copy(alpha = 0.58f)
+                            )
+                        )
+                    ),
+                    shadowElevation = 14.dp
+                ) {
+                    Column(
+                        modifier = Modifier.padding(22.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            IconBadge(
+                                icon = Icons.Filled.VerifiedUser,
+                                tint = Color(0xFFEF4444),
+                                containerColor = Color(0xFFEF4444).copy(alpha = 0.18f),
+                                size = 46.dp,
+                                iconSize = 24.dp,
+                                contentDescription = "Partner Login"
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Shop Partner Login",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                                Text(
+                                    text = "Cloud Inventory, AFN Sales & Repair Lab",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFFD6B9BC),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
 
-            Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        Text(
+                            text = "Sign in with your authorized Google account to unlock your store dashboard, IMEI scanner, and cloud backups.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White.copy(alpha = 0.78f)
+                        )
+
+                        if (!errorMsg.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Surface(
+                                color = Color(0xFF450A0A),
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, Color(0xFFEF4444).copy(alpha = 0.65f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = errorMsg!!,
+                                    color = Color(0xFFFECACA),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.padding(12.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(18.dp))
+
+                        val busy = isLoading || isCheckingSession
+                        Button(
+                            onClick = {
+                                errorMsg = null
+                                isLoading = true
+                                AuthHelper.onGoogleSignInClicked(
+                                    context = context,
+                                    credentialManager = credentialManager,
+                                    onAuthSuccess = {
+                                        isLoading = false
+                                        onAuthSuccess()
+                                    },
+                                    onAuthError = { msg ->
+                                        isLoading = false
+                                        errorMsg = msg
+                                    },
+                                    scope = scope,
+                                    onAuthCancelled = { isLoading = false }
+                                )
+                            },
+                            enabled = !busy,
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFFDC2626),
+                                contentColor = Color.White,
+                                disabledContainerColor = Color(0xFF7F1D1D).copy(alpha = 0.7f),
+                                disabledContentColor = Color.White.copy(alpha = 0.8f)
+                            ),
+                            elevation = ButtonDefaults.buttonElevation(
+                                defaultElevation = 6.dp,
+                                pressedElevation = 2.dp
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(58.dp)
+                                .testTag("google_sign_in_button")
+                        ) {
+                            if (busy) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    color = Color.White,
+                                    strokeWidth = 2.2.dp
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    text = if (isCheckingSession) "Checking saved login..." else "Signing in...",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Filled.Security,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = stringResource(R.string.action_sign_in_google),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        OutlinedButton(
+                            onClick = onNavigateResetPassword,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, Color(0xFFEF4444).copy(alpha = 0.35f)),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = Color(0xFFFCA5A5)
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .minimumInteractiveComponentSize()
+                                .testTag("welcome_reset_password_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.LockReset,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.action_reset_password))
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -174,91 +402,208 @@ fun WelcomeScreen(
                 FeatureHighlightMini(
                     icon = Icons.Filled.QrCodeScanner,
                     label = "Live Scan",
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = Color(0xFFEF4444),
                     modifier = Modifier.weight(1f)
                 )
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(14.dp))
+        }
+    }
+}
 
-            SectionCard {
-                Text(
-                    text = "Partner Workspace Sign-In",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+@Composable
+private fun TechAnimatedLoginBackground() {
+    val infiniteTransition = rememberInfiniteTransition(label = "login_tech_bg")
+    val pulse by infiniteTransition.animateFloat(
+        initialValue = 0.14f,
+        targetValue = 0.34f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 3600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulse"
+    )
+    val scanLine by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 6800, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "scanLine"
+    )
+
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    Color(0xFF060405),
+                    Color(0xFF1A0508),
+                    Color(0xFF28070C),
+                    Color(0xFF090607)
                 )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "Sign in with Google to access your shop inventory, sales, repairs, expenses, and cloud backups.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        )
+
+        val gridStep = 36.dp.toPx()
+        val gridColor = Color(0xFFEF4444).copy(alpha = 0.065f)
+        var x = 0f
+        while (x <= size.width) {
+            drawLine(
+                color = gridColor,
+                start = Offset(x, 0f),
+                end = Offset(x, size.height),
+                strokeWidth = 0.8.dp.toPx()
+            )
+            x += gridStep
+        }
+        var y = 0f
+        while (y <= size.height) {
+            drawLine(
+                color = gridColor,
+                start = Offset(0f, y),
+                end = Offset(size.width, y),
+                strokeWidth = 0.8.dp.toPx()
+            )
+            y += gridStep
+        }
+
+        val auraCenter = Offset(size.width * 0.5f, size.height * 0.20f)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color(0xFFEF4444).copy(alpha = pulse),
+                    Color(0xFF991B1B).copy(alpha = pulse * 0.45f),
+                    Color.Transparent
+                ),
+                center = auraCenter,
+                radius = size.width * 0.68f
+            ),
+            radius = size.width * 0.68f,
+            center = auraCenter
+        )
+
+        val scanY = size.height * scanLine
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    Color(0xFFEF4444).copy(alpha = 0.09f),
+                    Color(0xFFFCA5A5).copy(alpha = 0.16f),
+                    Color.Transparent
+                ),
+                startY = (scanY - 48.dp.toPx()).coerceAtLeast(0f),
+                endY = (scanY + 48.dp.toPx()).coerceAtMost(size.height)
+            ),
+            topLeft = Offset(0f, (scanY - 48.dp.toPx()).coerceAtLeast(0f)),
+            size = Size(size.width, 96.dp.toPx())
+        )
+
+        val nodePoints = listOf(
+            Offset(size.width * 0.14f, size.height * 0.14f),
+            Offset(size.width * 0.86f, size.height * 0.18f),
+            Offset(size.width * 0.22f, size.height * 0.46f),
+            Offset(size.width * 0.82f, size.height * 0.60f),
+            Offset(size.width * 0.12f, size.height * 0.82f),
+            Offset(size.width * 0.88f, size.height * 0.88f)
+        )
+        nodePoints.forEachIndexed { idx, pt ->
+            val nodeAlpha = if (idx % 2 == 0) pulse * 1.4f else (0.48f - pulse)
+            drawCircle(
+                color = Color(0xFFEF4444).copy(alpha = nodeAlpha.coerceIn(0.10f, 0.45f)),
+                radius = 3.2.dp.toPx(),
+                center = pt
+            )
+            drawCircle(
+                color = Color(0xFFFCA5A5).copy(alpha = (nodeAlpha * 0.55f).coerceIn(0.06f, 0.28f)),
+                radius = 9.dp.toPx(),
+                center = pt,
+                style = Stroke(width = 1.dp.toPx())
+            )
+        }
+    }
+}
+
+@Composable
+private fun HeavyTechLogoHero() {
+    val infiniteTransition = rememberInfiniteTransition(label = "logo_orbit")
+    val orbitAngle by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 12000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "orbitAngle"
+    )
+    val glowPulse by infiniteTransition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 0.85f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "glowPulse"
+    )
+
+    Box(
+        modifier = Modifier.size(164.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val inset = 8.dp.toPx()
+            val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
+            drawArc(
+                color = Color(0xFFEF4444).copy(alpha = 0.22f),
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = arcSize,
+                style = Stroke(width = 1.5.dp.toPx())
+            )
+            drawArc(
+                color = Color(0xFFEF4444).copy(alpha = glowPulse),
+                startAngle = orbitAngle,
+                sweepAngle = 92f,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = arcSize,
+                style = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round)
+            )
+            drawArc(
+                color = Color(0xFFFCA5A5).copy(alpha = glowPulse * 0.8f),
+                startAngle = orbitAngle + 180f,
+                sweepAngle = 64f,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = arcSize,
+                style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round)
+            )
+        }
+
+        Surface(
+            shape = CircleShape,
+            color = Color.Black,
+            border = BorderStroke(
+                2.4.dp,
+                Brush.linearGradient(
+                    colors = listOf(
+                        Color(0xFFEF4444),
+                        Color(0xFF7F1D1D),
+                        Color(0xFFFCA5A5)
+                    )
                 )
-                if (!errorMsg.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Surface(
-                        color = MaterialTheme.colorScheme.errorContainer,
-                        shape = MaterialTheme.shapes.small,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = errorMsg!!,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-                Button(
-                    onClick = {
-                        errorMsg = null
-                        isLoading = true
-                        AuthHelper.onGoogleSignInClicked(
-                            context = context,
-                            credentialManager = credentialManager,
-                            onAuthSuccess = {
-                                isLoading = false
-                                onAuthSuccess()
-                            },
-                            onAuthError = { msg ->
-                                isLoading = false
-                                errorMsg = msg
-                            },
-                            scope = scope,
-                            onAuthCancelled = { isLoading = false }
-                        )
-                    },
-                    enabled = !isLoading,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp)
-                        .testTag("google_sign_in_button")
-                ) {
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(22.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Icon(Icons.Filled.Security, contentDescription = null)
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(stringResource(R.string.action_sign_in_google))
-                    }
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                TextButton(
-                    onClick = onNavigateResetPassword,
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .minimumInteractiveComponentSize()
-                        .testTag("welcome_reset_password_button")
-                ) {
-                    Icon(Icons.Filled.LockReset, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.action_reset_password))
-                }
-            }
+            ),
+            shadowElevation = 18.dp
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_katawazai_logo),
+                contentDescription = stringResource(R.string.app_name),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(128.dp)
+            )
         }
     }
 }
@@ -272,10 +617,10 @@ private fun FeatureHighlightMini(
 ) {
     Surface(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.surface,
+        color = Color(0xFF170D10).copy(alpha = 0.92f),
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
-        tonalElevation = 1.dp
+        border = BorderStroke(0.9.dp, Color(0xFFEF4444).copy(alpha = 0.28f)),
+        tonalElevation = 2.dp
     ) {
         Column(
             modifier = Modifier.padding(vertical = 12.dp, horizontal = 6.dp),
@@ -292,6 +637,7 @@ private fun FeatureHighlightMini(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.92f),
                 maxLines = 1
             )
         }

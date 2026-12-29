@@ -38,6 +38,10 @@
         },
         "purchasePriceAfn": { "type": "number" },
         "askingPriceAfn": { "type": "number" },
+        "fundingSource": {
+          "type": "string",
+          "enum": ["Wallet", "Sales Money", "Repair Money", "External / Credit"]
+        },
         "frontPhoto": { "type": "string" },
         "backPhoto": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
@@ -113,6 +117,25 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "partner", "expenseDate", "amountAfn", "category", "createdAt", "updatedAt"]
+    },
+    "WalletEntry": {
+      "title": "WalletEntry",
+      "description": "Shop wallet deposit or withdrawal transaction in AFN.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "partner": { "type": "string" },
+        "entryDate": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": ["Deposit", "Withdrawal"]
+        },
+        "amountAfn": { "type": "number" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "partner", "entryDate", "type", "amountAfn", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -135,6 +158,10 @@
     "/users/{userId}/expenses/{expenseId}": {
       "schema": { "$ref": "#/entities/Expense" },
       "description": "Expense records belonging to the shop user."
+    },
+    "/users/{userId}/wallet_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/WalletEntry" },
+      "description": "Shop wallet deposits and withdrawals belonging to the shop user."
     }
   }
 }

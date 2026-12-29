@@ -10,7 +10,8 @@ object BackupAndWebExporter {
         phones: List<Phone>,
         sales: List<Sale>,
         repairs: List<RepairJob>,
-        expenses: List<Expense>
+        expenses: List<Expense>,
+        walletEntries: List<WalletEntry> = emptyList()
     ): String {
         val root = JSONObject()
         root.put("app", "Katawazai GSM")
@@ -42,6 +43,7 @@ object BackupAndWebExporter {
                             put("stockStatus", p.stockStatus)
                             put("purchasePriceAfn", p.purchasePriceAfn)
                             put("askingPriceAfn", p.askingPriceAfn)
+                            put("fundingSource", p.fundingSource)
                             put("hasFrontPhoto", !p.frontPhoto.isNullOrBlank())
                             put("hasBackPhoto", !p.backPhoto.isNullOrBlank())
                         }
@@ -109,6 +111,23 @@ object BackupAndWebExporter {
                 }
             }
         )
+        root.put(
+            "walletEntries",
+            JSONArray().apply {
+                walletEntries.forEach { w ->
+                    put(
+                        JSONObject().apply {
+                            put("id", w.id)
+                            put("partner", w.partner)
+                            put("entryDate", w.entryDate)
+                            put("type", w.type)
+                            put("amountAfn", w.amountAfn)
+                            put("note", w.note.orEmpty())
+                        }
+                    )
+                }
+            }
+        )
         return root.toString(2)
     }
 
@@ -171,9 +190,11 @@ object BackupAndWebExporter {
               <h1>Katawazai GSM Portal</h1>
               <p>Partner: <strong>$partner</strong> • Status: <span class="warn">$access</span></p>
               <div class="grid">
+                <div class="kpi"><div class="kpi-label">All Money (Sales + Repairs)</div><div class="kpi-val">${ShopFormatters.formatAfn(summary.totalAllRevenueAfn)}</div></div>
+                <div class="kpi"><div class="kpi-label">Mobile Store Sales</div><div class="kpi-val">${ShopFormatters.formatAfn(summary.totalSalesRevenueAfn)}</div></div>
+                <div class="kpi"><div class="kpi-label">Repair Money Collected</div><div class="kpi-val">${ShopFormatters.formatAfn(summary.repairCollectedAfn)}</div></div>
+                <div class="kpi"><div class="kpi-label">Wallet Cash Balance</div><div class="kpi-val">${ShopFormatters.formatAfn(summary.walletBalanceAfn)}</div></div>
                 <div class="kpi"><div class="kpi-label">Phones In Stock</div><div class="kpi-val">${summary.inStockCount} / ${summary.totalPhones}</div></div>
-                <div class="kpi"><div class="kpi-label">Sales Revenue</div><div class="kpi-val">${ShopFormatters.formatAfn(summary.totalSalesRevenueAfn)}</div></div>
-                <div class="kpi"><div class="kpi-label">Active Repairs</div><div class="kpi-val">${summary.activeRepairsCount}</div></div>
                 <div class="kpi"><div class="kpi-label">Net Profit</div><div class="kpi-val">${ShopFormatters.formatAfn(summary.netProfitAfn)}</div></div>
               </div>
             </div>

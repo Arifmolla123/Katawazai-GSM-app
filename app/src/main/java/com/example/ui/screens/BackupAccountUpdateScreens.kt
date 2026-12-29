@@ -71,6 +71,7 @@ import com.example.data.RepairJob
 import com.example.data.Sale
 import com.example.data.ShopFormatters
 import com.example.data.ShopUser
+import com.example.data.WalletEntry
 import com.example.ui.components.IconBadge
 import com.example.ui.components.OptionChipSelector
 import com.example.ui.components.ResponsiveScreenContainer
@@ -89,6 +90,7 @@ fun DataBackupScreen(
     sales: List<Sale>,
     repairs: List<RepairJob>,
     expenses: List<Expense>,
+    walletEntries: List<WalletEntry> = emptyList(),
     onOpenWebBackupPage: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -96,8 +98,8 @@ fun DataBackupScreen(
     val context = LocalContext.current
     var exportStatus by remember { mutableStateOf<String?>(null) }
 
-    val jsonBackup = remember(user, phones, sales, repairs, expenses) {
-        BackupAndWebExporter.buildFullBackupJson(user, phones, sales, repairs, expenses)
+    val jsonBackup = remember(user, phones, sales, repairs, expenses, walletEntries) {
+        BackupAndWebExporter.buildFullBackupJson(user, phones, sales, repairs, expenses, walletEntries)
     }
 
     val createJsonLauncher = rememberLauncherForActivityResult(
@@ -175,6 +177,8 @@ fun DataBackupScreen(
                     SnapshotStatTile(label = "Repairs", count = repairs.size, modifier = Modifier.weight(1f))
                     SnapshotStatTile(label = "Expenses", count = expenses.size, modifier = Modifier.weight(1f))
                 }
+                Spacer(modifier = Modifier.height(8.dp))
+                SnapshotStatTile(label = "Wallet Entries", count = walletEntries.size, modifier = Modifier.fillMaxWidth())
             }
 
             Spacer(modifier = Modifier.height(14.dp))

@@ -99,3 +99,26 @@ enum class PhoneCondition(val label: String) {
             entries.firstOrNull { it.label == raw || it.name == raw } ?: NEW
     }
 }
+
+enum class FundingSource(val label: String) {
+    WALLET("Wallet"),
+    SALES_MONEY("Sales Money"),
+    REPAIR_MONEY("Repair Money"),
+    EXTERNAL("External / Credit");
+
+    companion object {
+        fun fromRaw(raw: String?): FundingSource =
+            entries.firstOrNull { it.label == raw || it.name == raw } ?: WALLET
+    }
+}
+
+enum class WalletEntryType(val label: String) {
+    DEPOSIT("Deposit"),
+    WITHDRAWAL("Withdrawal");
+
+    companion object {
+        fun fromRaw(raw: String?): WalletEntryType =
+            entries.firstOrNull { it.label == raw || it.name == raw } ?: DEPOSIT
+    }
+}
+

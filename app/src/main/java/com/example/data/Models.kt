@@ -38,6 +38,7 @@ data class Phone(
     val stockStatus: String = StockStatus.IN_STOCK.label,
     val purchasePriceAfn: Double = 0.0,
     val askingPriceAfn: Double = 0.0,
+    val fundingSource: String = FundingSource.WALLET.label,
     val frontPhoto: String? = null,
     val backPhoto: String? = null,
     @ServerTimestamp val createdAt: Timestamp? = null,
@@ -95,6 +96,20 @@ data class Expense(
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
 
+@Keep
+@IgnoreExtraProperties
+data class WalletEntry(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val partner: String = "Katawazai GSM",
+    val entryDate: String = "",
+    val type: String = WalletEntryType.DEPOSIT.label,
+    val amountAfn: Double = 0.0,
+    val note: String? = null,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
 data class ShopReportSummary(
     val totalPhones: Int = 0,
     val inStockCount: Int = 0,
@@ -102,17 +117,32 @@ data class ShopReportSummary(
     val inventoryAskingAfn: Double = 0.0,
     val totalSalesCount: Int = 0,
     val totalSalesRevenueAfn: Double = 0.0,
+    val paidSalesRevenueAfn: Double = 0.0,
+    val pendingSalesRevenueAfn: Double = 0.0,
     val totalSalesProfitAfn: Double = 0.0,
     val totalRepairsCount: Int = 0,
     val activeRepairsCount: Int = 0,
     val repairCollectedAfn: Double = 0.0,
     val repairExpectedTotalAfn: Double = 0.0,
+    val repairDueAfn: Double = 0.0,
     val totalExpensesAfn: Double = 0.0,
+    val walletDepositsAfn: Double = 0.0,
+    val walletWithdrawalsAfn: Double = 0.0,
+    val phonesBoughtFromWalletAfn: Double = 0.0,
+    val phonesBoughtFromSalesAfn: Double = 0.0,
+    val phonesBoughtFromRepairAfn: Double = 0.0,
+    val walletBalanceAfn: Double = 0.0,
+    val availableSalesMoneyAfn: Double = 0.0,
+    val availableRepairMoneyAfn: Double = 0.0,
+    val totalAllRevenueAfn: Double = 0.0,
+    val allLiquidCashAfn: Double = 0.0,
+    val totalBusinessValueAfn: Double = 0.0,
     val netProfitAfn: Double = 0.0,
     val stockByStatus: Map<String, Int> = emptyMap(),
     val repairsByStatus: Map<String, Int> = emptyMap(),
     val salesByPaymentMethod: Map<String, Double> = emptyMap(),
-    val expensesByCategory: Map<String, Double> = emptyMap()
+    val expensesByCategory: Map<String, Double> = emptyMap(),
+    val phonesByFundingSource: Map<String, Double> = emptyMap()
 )
 
 data class ApiConnectorResult(

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.ApiConnectorClient
 import com.example.data.ApiConnectorResult
 import com.example.data.Expense
+import com.example.data.FundingSource
 import com.example.data.Phone
 import com.example.data.RepairJob
 import com.example.data.RepairStatus
@@ -15,6 +16,8 @@ import com.example.data.ShopRepository
 import com.example.data.ShopUser
 import com.example.data.StockStatus
 import com.example.data.UiState
+import com.example.data.WalletEntry
+import com.example.data.WalletEntryType
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -56,43 +59,94 @@ class ShopViewModel(
         repository.observeExpenses(currentUserId)
             .toUiState("expenses")
 
+    val walletEntriesState: StateFlow<UiState<List<WalletEntry>>> =
+        repository.observeWalletEntries(currentUserId)
+            .toUiState("wallet")
+
     val reportSummary: StateFlow<ShopReportSummary> =
-        combine(phonesState, salesState, repairsState, expensesState) { pState, sState, rState, eState ->
+        combine(phonesState, salesState, repairsState, expensesState, walletEntriesState) { pState, sState, rState, eState, wState ->
             val phones = (pState as? UiState.Success)?.data.orEmpty()
             val sales = (sState as? UiState.Success)?.data.orEmpty()
             val repairs = (rState as? UiState.Success)?.data.orEmpty()
             val expenses = (eState as? UiState.Success)?.data.orEmpty()
+            val walletEntries = (wState as? UiState.Success)?.data.orEmpty()
 
             val inStockPhones = phones.filter { it.stockStatus == StockStatus.IN_STOCK.label }
             val salesRevenue = sales.sumOf { it.priceAfn }
+            val paidSalesRevenue = sales.filter { it.paymentReceived }.sumOf { it.priceAfn }
+            val pendingSalesRevenue = (salesRevenue - paidSalesRevenue).coerceAtLeast(0.0)
             val salesProfit = sales.sumOf { it.profitAfn }
+
             val repairCollected = repairs.sumOf { it.amountPaidAfn }
             val repairExpected = repairs.sumOf { maxOf(it.actualChargeAfn, it.estimatedChargeAfn) }
+            val repairDue = (repairExpected - repairCollected).coerceAtLeast(0.0)
             val expensesTotal = expenses.sumOf { it.amountAfn }
             val activeRepairs = repairs.count {
                 it.status != RepairStatus.DELIVERED.label && it.status != RepairStatus.CANCELLED.label
             }
 
+            val walletDeposits = walletEntries
+                .filter { WalletEntryType.fromRaw(it.type) == WalletEntryType.DEPOSIT }
+                .sumOf { it.amountAfn }
+            val walletWithdrawals = walletEntries
+                .filter { WalletEntryType.fromRaw(it.type) == WalletEntryType.WITHDRAWAL }
+                .sumOf { it.amountAfn }
+
+            val phonesFromWallet = phones
+                .filter { FundingSource.fromRaw(it.fundingSource) == FundingSource.WALLET }
+                .sumOf { it.purchasePriceAfn }
+            val phonesFromSales = phones
+                .filter { FundingSource.fromRaw(it.fundingSource) == FundingSource.SALES_MONEY }
+                .sumOf { it.purchasePriceAfn }
+            val phonesFromRepair = phones
+                .filter { FundingSource.fromRaw(it.fundingSource) == FundingSource.REPAIR_MONEY }
+                .sumOf { it.purchasePriceAfn }
+
+            val walletBalance = walletDeposits - walletWithdrawals - phonesFromWallet
+            val availableSalesMoney = paidSalesRevenue - phonesFromSales
+            val availableRepairMoney = repairCollected - phonesFromRepair
+
+            val totalAllRevenue = salesRevenue + repairCollected
+            val allLiquidCash = walletBalance + availableSalesMoney + availableRepairMoney - expensesTotal
+            val inventoryCost = inStockPhones.sumOf { it.purchasePriceAfn }
+            val netProfit = salesProfit + repairCollected - expensesTotal
+
             ShopReportSummary(
                 totalPhones = phones.size,
                 inStockCount = inStockPhones.size,
-                inventoryCostAfn = inStockPhones.sumOf { it.purchasePriceAfn },
+                inventoryCostAfn = inventoryCost,
                 inventoryAskingAfn = inStockPhones.sumOf { it.askingPriceAfn },
                 totalSalesCount = sales.size,
                 totalSalesRevenueAfn = salesRevenue,
+                paidSalesRevenueAfn = paidSalesRevenue,
+                pendingSalesRevenueAfn = pendingSalesRevenue,
                 totalSalesProfitAfn = salesProfit,
                 totalRepairsCount = repairs.size,
                 activeRepairsCount = activeRepairs,
                 repairCollectedAfn = repairCollected,
                 repairExpectedTotalAfn = repairExpected,
+                repairDueAfn = repairDue,
                 totalExpensesAfn = expensesTotal,
-                netProfitAfn = salesProfit + repairCollected - expensesTotal,
+                walletDepositsAfn = walletDeposits,
+                walletWithdrawalsAfn = walletWithdrawals,
+                phonesBoughtFromWalletAfn = phonesFromWallet,
+                phonesBoughtFromSalesAfn = phonesFromSales,
+                phonesBoughtFromRepairAfn = phonesFromRepair,
+                walletBalanceAfn = walletBalance,
+                availableSalesMoneyAfn = availableSalesMoney,
+                availableRepairMoneyAfn = availableRepairMoney,
+                totalAllRevenueAfn = totalAllRevenue,
+                allLiquidCashAfn = allLiquidCash,
+                totalBusinessValueAfn = allLiquidCash + inventoryCost,
+                netProfitAfn = netProfit,
                 stockByStatus = phones.groupingBy { it.stockStatus }.eachCount(),
                 repairsByStatus = repairs.groupingBy { it.status }.eachCount(),
                 salesByPaymentMethod = sales.groupBy { it.paymentMethod }
                     .mapValues { (_, list) -> list.sumOf { it.priceAfn } },
                 expensesByCategory = expenses.groupBy { it.category }
-                    .mapValues { (_, list) -> list.sumOf { it.amountAfn } }
+                    .mapValues { (_, list) -> list.sumOf { it.amountAfn } },
+                phonesByFundingSource = phones.groupBy { FundingSource.fromRaw(it.fundingSource).label }
+                    .mapValues { (_, list) -> list.sumOf { it.purchasePriceAfn } }
             )
         }.stateIn(
             scope = viewModelScope,
@@ -274,6 +328,44 @@ class ShopViewModel(
                 },
                 onFailure = {
                     _statusMessage.value = it.localizedMessage ?: "Could not delete expense"
+                }
+            )
+        }
+    }
+
+    fun saveWalletEntry(entry: WalletEntry, onSaved: () -> Unit = {}) {
+        viewModelScope.launch {
+            _isMutating.value = true
+            val res = repository.upsertWalletEntry(currentUserId, entry)
+            _isMutating.value = false
+            res.fold(
+                onSuccess = {
+                    _statusMessage.value = if (entry.type == WalletEntryType.DEPOSIT.label) {
+                        "Cash added to Wallet"
+                    } else {
+                        "Cash withdrawn from Wallet"
+                    }
+                    onSaved()
+                },
+                onFailure = {
+                    _statusMessage.value = it.localizedMessage ?: "Could not save wallet entry"
+                }
+            )
+        }
+    }
+
+    fun deleteWalletEntry(entryId: String, onDeleted: () -> Unit = {}) {
+        viewModelScope.launch {
+            _isMutating.value = true
+            val res = repository.deleteWalletEntry(currentUserId, entryId)
+            _isMutating.value = false
+            res.fold(
+                onSuccess = {
+                    _statusMessage.value = "Wallet entry deleted"
+                    onDeleted()
+                },
+                onFailure = {
+                    _statusMessage.value = it.localizedMessage ?: "Could not delete wallet entry"
                 }
             )
         }

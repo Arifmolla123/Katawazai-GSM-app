@@ -76,7 +76,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.example.ui.components.IconBadge
 import com.example.ui.components.KatawazaiBrandBanner
-import com.example.ui.components.LoadingStateView
 import com.example.ui.components.ResponsiveScreenContainer
 import com.example.ui.components.SectionCard
 import com.example.ui.screens.AccountBackupScreen
@@ -94,6 +93,7 @@ import com.example.ui.screens.ResetPasswordScreen
 import com.example.ui.screens.SaleDetailScreen
 import com.example.ui.screens.SalesScreen
 import com.example.ui.screens.UpdateAppScreen
+import com.example.ui.screens.WalletScreen
 import com.example.ui.screens.WebPagesScreen
 import com.example.ui.screens.WelcomeScreen
 import com.example.ui.theme.KatawazaiGsmTheme
@@ -120,6 +120,7 @@ object ShopRoutes {
     const val ACCOUNT_BACKUP = "account_backup"
     const val UPDATE_APP = "update_app"
     const val SCANNER = "scanner"
+    const val WALLET = "wallet"
     const val WEB_PORTAL = "web_portal/{page}"
 
     fun phone(id: String = "new") = "phone/$id"
@@ -201,11 +202,6 @@ fun KatawazaiGsmApp() {
         }
     }
 
-    if (!authSettled) {
-        LoadingStateView("Connecting to Katawazai GSM...")
-        return
-    }
-
     val user = currentUser
     if (user == null) {
         var showResetPassword by remember { mutableStateOf(false) }
@@ -213,7 +209,11 @@ fun KatawazaiGsmApp() {
             ResetPasswordScreen(onBack = { showResetPassword = false })
         } else {
             WelcomeScreen(
-                onAuthSuccess = { currentUser = Firebase.auth.currentUser },
+                isCheckingSession = !authSettled,
+                onAuthSuccess = {
+                    currentUser = Firebase.auth.currentUser
+                    authSettled = true
+                },
                 onNavigateResetPassword = { showResetPassword = true }
             )
         }
@@ -254,6 +254,7 @@ private fun AuthenticatedShopShell(viewModel: ShopViewModel) {
     val salesState by viewModel.salesState.collectAsStateWithLifecycle()
     val repairsState by viewModel.repairsState.collectAsStateWithLifecycle()
     val expensesState by viewModel.expensesState.collectAsStateWithLifecycle()
+    val walletEntriesState by viewModel.walletEntriesState.collectAsStateWithLifecycle()
     val summary by viewModel.reportSummary.collectAsStateWithLifecycle()
     val apiResult by viewModel.apiResult.collectAsStateWithLifecycle()
     val scannedCode by viewModel.scannedCode.collectAsStateWithLifecycle()
@@ -273,6 +274,7 @@ private fun AuthenticatedShopShell(viewModel: ShopViewModel) {
     val sales = (salesState as? UiState.Success)?.data.orEmpty()
     val repairs = (repairsState as? UiState.Success)?.data.orEmpty()
     val expenses = (expensesState as? UiState.Success)?.data.orEmpty()
+    val walletEntries = (walletEntriesState as? UiState.Success)?.data.orEmpty()
     val defaultPartner = userProfile?.partner?.ifBlank { "Katawazai GSM" } ?: "Katawazai GSM"
 
     val showTopLevelNav = currentRoute in bottomTabs.map { it.route }
@@ -388,6 +390,7 @@ private fun AuthenticatedShopShell(viewModel: ShopViewModel) {
                             onAddRepair = { navController.navigate(ShopRoutes.repair("new")) },
                             onAddExpense = { navController.navigate(ShopRoutes.expense("new")) },
                             onOpenReports = { navController.navigate(ShopRoutes.REPORTS) },
+                            onOpenWallet = { navController.navigate(ShopRoutes.WALLET) },
                             onOpenDataBackup = { navController.navigate(ShopRoutes.DATA_BACKUP) },
                             onOpenAccount = { navController.navigate(ShopRoutes.ACCOUNT_BACKUP) },
                             onOpenUpdateApp = { navController.navigate(ShopRoutes.UPDATE_APP) },
@@ -428,6 +431,7 @@ private fun AuthenticatedShopShell(viewModel: ShopViewModel) {
                         PhoneDetailScreen(
                             existingPhone = existing,
                             defaultPartner = defaultPartner,
+                            summary = summary,
                             scannedCode = scannedCode,
                             onClearScannedCode = { viewModel.setScannedCode(null) },
                             onOpenScanner = { navController.navigate(ShopRoutes.SCANNER) },
@@ -545,7 +549,22 @@ private fun AuthenticatedShopShell(viewModel: ShopViewModel) {
                             sales = sales,
                             repairs = repairs,
                             expenses = expenses,
+                            walletEntries = walletEntries,
                             onOpenWebBackupPage = { navController.navigate(ShopRoutes.webPortal("backup_export")) },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(ShopRoutes.WALLET) {
+                        WalletScreen(
+                            user = userProfile,
+                            summary = summary,
+                            entries = walletEntries,
+                            phones = phones,
+                            defaultPartner = defaultPartner,
+                            onSaveEntry = { entry, onDone -> viewModel.saveWalletEntry(entry, onDone) },
+                            onDeleteEntry = { id -> viewModel.deleteWalletEntry(id) },
+                            onOpenPhone = { id -> navController.navigate(ShopRoutes.phone(id)) },
                             onBack = { navController.popBackStack() }
                         )
                     }

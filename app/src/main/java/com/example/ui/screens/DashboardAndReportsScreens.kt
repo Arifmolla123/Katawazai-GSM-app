@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Build
@@ -90,6 +91,7 @@ fun DashboardScreen(
     onAddRepair: () -> Unit,
     onAddExpense: () -> Unit,
     onOpenReports: () -> Unit,
+    onOpenWallet: () -> Unit = {},
     onOpenDataBackup: () -> Unit,
     onOpenAccount: () -> Unit,
     onOpenUpdateApp: () -> Unit,
@@ -156,25 +158,33 @@ fun DashboardScreen(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "NET SHOP POSITION",
+                                    text = "ALL MONEY (SALES + REPAIRS)",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = Color(0xFFFECACA)
                                 )
                             }
                             StatusPill(
-                                text = if (user?.shopAccess == false) "Access: No" else "Live Sync • Active",
+                                text = if (user?.shopAccess == false) "Access: No" else "Live Sync",
                                 containerColor = Color(0xFFEF4444).copy(alpha = 0.28f),
                                 contentColor = Color(0xFFFEE2E2)
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = ShopFormatters.formatAfn(summary.netProfitAfn),
+                            text = ShopFormatters.formatAfn(summary.totalAllRevenueAfn),
                             style = MaterialTheme.typography.displaySmall.copy(
                                 fontFamily = JetBrainsMonoFontFamily
                             ),
                             color = Color.White
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Liquid Cash: ${ShopFormatters.formatAfn(summary.allLiquidCashAfn)}  •  Value: ${ShopFormatters.formatAfn(summary.totalBusinessValueAfn)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.80f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Spacer(modifier = Modifier.height(14.dp))
                         HorizontalDivider(color = Color.White.copy(alpha = 0.16f))
@@ -185,24 +195,134 @@ fun DashboardScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            HeroMetricInline("Sales Profit", ShopFormatters.formatAfn(summary.totalSalesProfitAfn), Color(0xFF86EFAC))
-                            HeroMetricInline("Repairs Paid", ShopFormatters.formatAfn(summary.repairCollectedAfn), Color(0xFFFDE68A))
+                            HeroMetricInline(
+                                label = "Net Profit",
+                                value = ShopFormatters.formatAfn(summary.netProfitAfn),
+                                color = if (summary.netProfitAfn < 0) Color(0xFFFCA5A5) else Color(0xFF86EFAC)
+                            )
+                            HeroMetricInline(
+                                label = "Sales Total",
+                                value = ShopFormatters.formatAfn(summary.totalSalesRevenueAfn),
+                                color = Color(0xFF93C5FD)
+                            )
+                            HeroMetricInline(
+                                label = "Repairs Paid",
+                                value = ShopFormatters.formatAfn(summary.repairCollectedAfn),
+                                color = Color(0xFFFDE68A)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
                             Surface(
                                 modifier = Modifier
+                                    .minimumInteractiveComponentSize()
                                     .clip(RoundedCornerShape(999.dp))
                                     .clickable(onClick = onOpenScanner)
-                                    .minimumInteractiveComponentSize(),
+                                    .testTag("hero_scan_button"),
                                 color = Color.White.copy(alpha = 0.14f),
                                 contentColor = Color.White
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(Icons.Filled.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Scan", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                    Text("Quick Scan IMEI", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                                 }
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        SeparatedAccountCard(
+                            icon = Icons.Filled.PointOfSale,
+                            title = "Mobile Store",
+                            subtitle = "Sales Money (Separate)",
+                            primaryLabel = "Total Sales",
+                            primaryValue = ShopFormatters.formatAfn(summary.totalSalesRevenueAfn),
+                            detailLine1 = "Available: ${ShopFormatters.formatAfn(summary.availableSalesMoneyAfn)}",
+                            detailLine2 = "Profit: ${ShopFormatters.formatAfn(summary.totalSalesProfitAfn)} • Due: ${ShopFormatters.formatAfn(summary.pendingSalesRevenueAfn)}",
+                            accent = StatusSuccess,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("dashboard_store_money_card")
+                        )
+                        SeparatedAccountCard(
+                            icon = Icons.Filled.Build,
+                            title = "Repair Lab",
+                            subtitle = "Repair Money (Separate)",
+                            primaryLabel = "Collected",
+                            primaryValue = ShopFormatters.formatAfn(summary.repairCollectedAfn),
+                            detailLine1 = "Available: ${ShopFormatters.formatAfn(summary.availableRepairMoneyAfn)}",
+                            detailLine2 = "Exp: ${ShopFormatters.formatAfn(summary.repairExpectedTotalAfn)} • Due: ${ShopFormatters.formatAfn(summary.repairDueAfn)}",
+                            accent = StatusWarning,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("dashboard_repair_money_card")
+                        )
+                    }
+                }
+
+                item {
+                    SectionCard(
+                        borderColor = StatusInfo.copy(alpha = 0.45f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onOpenWallet)
+                            .testTag("dashboard_wallet_card")
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconBadge(
+                                icon = Icons.Filled.AccountBalanceWallet,
+                                tint = StatusInfo,
+                                size = 44.dp,
+                                iconSize = 22.dp,
+                                contentDescription = "Shop Wallet"
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Shop Wallet Reserve",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = ShopFormatters.formatAfn(summary.walletBalanceAfn),
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontFamily = JetBrainsMonoFontFamily,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = if (summary.walletBalanceAfn < 0) StatusDanger else StatusInfo
+                                )
+                                Text(
+                                    text = "All Liquid: ${ShopFormatters.formatAfn(summary.allLiquidCashAfn)} • Phones from Wallet: ${ShopFormatters.formatAfn(summary.phonesBoughtFromWalletAfn)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            FilledTonalButton(
+                                onClick = onOpenWallet,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("dashboard_wallet_manage_button")
+                            ) {
+                                Text("Manage", maxLines = 1)
                             }
                         }
                     }
@@ -345,11 +465,11 @@ fun DashboardScreen(
                             modifier = Modifier.weight(1f)
                         )
                         QuickActionButton(
-                            icon = Icons.Filled.Assessment,
-                            label = "Reports",
-                            tint = MaterialTheme.colorScheme.tertiary,
-                            testTag = "quick_reports_button",
-                            onClick = onOpenReports,
+                            icon = Icons.Filled.AccountBalanceWallet,
+                            label = "Wallet",
+                            tint = StatusInfo,
+                            testTag = "quick_wallet_button",
+                            onClick = onOpenWallet,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -358,7 +478,7 @@ fun DashboardScreen(
                 item {
                     SectionCard {
                         Text(
-                            text = "Tools, Web Portal & System",
+                            text = "Reports, Web Portal & System",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -367,6 +487,17 @@ fun DashboardScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+                            FilledTonalButton(
+                                onClick = onOpenReports,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("dashboard_reports_button")
+                            ) {
+                                Icon(Icons.Filled.Assessment, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Reports", maxLines = 1)
+                            }
                             FilledTonalButton(
                                 onClick = onOpenDataBackup,
                                 modifier = Modifier
@@ -378,6 +509,12 @@ fun DashboardScreen(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("Backup", maxLines = 1)
                             }
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             FilledTonalButton(
                                 onClick = onOpenWebPortal,
                                 modifier = Modifier
@@ -648,6 +785,88 @@ private fun KpiMiniCard(
 }
 
 @Composable
+private fun SeparatedAccountCard(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    primaryLabel: String,
+    primaryValue: String,
+    detailLine1: String,
+    detailLine2: String,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    SectionCard(
+        borderColor = accent.copy(alpha = 0.40f),
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = accent,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            IconBadge(
+                icon = icon,
+                tint = accent,
+                size = 32.dp,
+                iconSize = 17.dp
+            )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = primaryLabel,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = primaryValue,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontFamily = JetBrainsMonoFontFamily,
+                fontWeight = FontWeight.Bold
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.14f))
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = detailLine1,
+            style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+            color = accent,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = detailLine2,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
 private fun QuickActionButton(
     icon: ImageVector,
     label: String,
@@ -728,6 +947,32 @@ fun ReportsScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item {
+                    SectionCard {
+                        Text(
+                            text = "Separated Account Buckets (AFN)",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        ReportBucketRow("All Money (Sales + Repairs)", summary.totalAllRevenueAfn, MaterialTheme.colorScheme.primary)
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.14f))
+                        ReportBucketRow("Mobile Store Sales Revenue", summary.totalSalesRevenueAfn, StatusSuccess)
+                        ReportBucketRow("  • Store Available Cash", summary.availableSalesMoneyAfn, StatusSuccess)
+                        ReportBucketRow("  • Store Sales Profit", summary.totalSalesProfitAfn, StatusSuccess)
+                        ReportBucketRow("  • Store Pending Due", summary.pendingSalesRevenueAfn, StatusWarning)
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.14f))
+                        ReportBucketRow("Repair Lab Collected", summary.repairCollectedAfn, StatusWarning)
+                        ReportBucketRow("  • Repair Available Cash", summary.availableRepairMoneyAfn, StatusWarning)
+                        ReportBucketRow("  • Repair Pending Due", summary.repairDueAfn, StatusDanger)
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.14f))
+                        ReportBucketRow("Shop Wallet Balance", summary.walletBalanceAfn, StatusInfo)
+                        ReportBucketRow("All Liquid Cash (After Expenses)", summary.allLiquidCashAfn, StatusInfo)
+                        ReportBucketRow("Total Business Value", summary.totalBusinessValueAfn, MaterialTheme.colorScheme.secondary)
+                        ReportBucketRow("Net Profit (Profit + Repair - Exp)", summary.netProfitAfn, if (summary.netProfitAfn < 0) StatusDanger else StatusSuccess)
+                    }
+                }
+
+                item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -758,10 +1003,12 @@ fun ReportsScreen(
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         val bars = listOf(
-                            Triple("Sales Rev", summary.totalSalesRevenueAfn, StatusInfo),
-                            Triple("Sales Profit", maxOf(0.0, summary.totalSalesProfitAfn), StatusSuccess),
-                            Triple("Repairs Paid", summary.repairCollectedAfn, StatusWarning),
-                            Triple("Expenses", summary.totalExpensesAfn, StatusDanger)
+                            Triple("All Money", summary.totalAllRevenueAfn, MaterialTheme.colorScheme.primary),
+                            Triple("Store Sales", summary.totalSalesRevenueAfn, StatusSuccess),
+                            Triple("Repair Paid", summary.repairCollectedAfn, StatusWarning),
+                            Triple("Wallet Cash", maxOf(0.0, summary.walletBalanceAfn), StatusInfo),
+                            Triple("Expenses", summary.totalExpensesAfn, StatusDanger),
+                            Triple("Net Profit", maxOf(0.0, summary.netProfitAfn), Color(0xFF10B981))
                         )
                         val maxVal = bars.maxOf { it.second }.coerceAtLeast(1.0)
                         val gridColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
@@ -853,6 +1100,14 @@ fun ReportsScreen(
 
                 item {
                     BreakdownCard(
+                        title = "Stock Funded By",
+                        items = summary.phonesByFundingSource.map { it.key to ShopFormatters.formatAfn(it.value) },
+                        emptyLabel = "No funded phone purchases recorded yet."
+                    )
+                }
+
+                item {
+                    BreakdownCard(
                         title = "Expenses by Category",
                         items = summary.expensesByCategory.map { it.key to ShopFormatters.formatAfn(it.value) },
                         emptyLabel = "No expenses recorded yet."
@@ -860,6 +1115,29 @@ fun ReportsScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ReportBucketRow(label: String, amount: Double, color: Color) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = ShopFormatters.formatAfn(amount),
+            style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFontFamily),
+            fontWeight = FontWeight.Bold,
+            color = color
+        )
     }
 }
 
