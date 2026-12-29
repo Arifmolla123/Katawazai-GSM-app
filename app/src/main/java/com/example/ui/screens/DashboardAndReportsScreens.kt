@@ -22,10 +22,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.ManageAccounts
 import androidx.compose.material.icons.filled.PhoneAndroid
@@ -92,6 +94,8 @@ fun DashboardScreen(
     onAddExpense: () -> Unit,
     onOpenReports: () -> Unit,
     onOpenWallet: () -> Unit = {},
+    onOpenLoans: () -> Unit = {},
+    onOpenLedger: () -> Unit = {},
     onOpenDataBackup: () -> Unit,
     onOpenAccount: () -> Unit,
     onOpenUpdateApp: () -> Unit,
@@ -158,13 +162,13 @@ fun DashboardScreen(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "ALL MONEY (SALES + REPAIRS)",
+                                    text = "EXECUTIVE REVENUE • SALES + REPAIRS",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = Color(0xFFFECACA)
                                 )
                             }
                             StatusPill(
-                                text = if (user?.shopAccess == false) "Access: No" else "Live Sync",
+                                text = if (user?.shopAccess == false) "Access: No" else "3 Accounts Live",
                                 containerColor = Color(0xFFEF4444).copy(alpha = 0.28f),
                                 contentColor = Color(0xFFFEE2E2)
                             )
@@ -180,7 +184,7 @@ fun DashboardScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Liquid Cash: ${ShopFormatters.formatAfn(summary.allLiquidCashAfn)}  •  Value: ${ShopFormatters.formatAfn(summary.totalBusinessValueAfn)}",
+                            text = "Treasury: ${ShopFormatters.formatAfn(summary.allLiquidCashAfn)}  •  Net Worth: ${ShopFormatters.formatAfn(summary.totalBusinessValueAfn)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.80f),
                             maxLines = 1,
@@ -245,11 +249,11 @@ fun DashboardScreen(
                     ) {
                         SeparatedAccountCard(
                             icon = Icons.Filled.PointOfSale,
-                            title = "Mobile Store",
-                            subtitle = "Sales Money (Separate)",
-                            primaryLabel = "Total Sales",
-                            primaryValue = ShopFormatters.formatAfn(summary.totalSalesRevenueAfn),
-                            detailLine1 = "Available: ${ShopFormatters.formatAfn(summary.availableSalesMoneyAfn)}",
+                            title = "Mobile Shop",
+                            subtitle = "Dedicated Sales Account",
+                            primaryLabel = "Available Cash",
+                            primaryValue = ShopFormatters.formatAfn(summary.availableSalesMoneyAfn),
+                            detailLine1 = "Sales: ${ShopFormatters.formatAfn(summary.totalSalesRevenueAfn)} • Exp: -${ShopFormatters.formatAfn(summary.expensesFromShopAfn)}",
                             detailLine2 = "Profit: ${ShopFormatters.formatAfn(summary.totalSalesProfitAfn)} • Due: ${ShopFormatters.formatAfn(summary.pendingSalesRevenueAfn)}",
                             accent = StatusSuccess,
                             modifier = Modifier
@@ -259,10 +263,10 @@ fun DashboardScreen(
                         SeparatedAccountCard(
                             icon = Icons.Filled.Build,
                             title = "Repair Lab",
-                            subtitle = "Repair Money (Separate)",
-                            primaryLabel = "Collected",
-                            primaryValue = ShopFormatters.formatAfn(summary.repairCollectedAfn),
-                            detailLine1 = "Available: ${ShopFormatters.formatAfn(summary.availableRepairMoneyAfn)}",
+                            subtitle = "Dedicated Service Account",
+                            primaryLabel = "Available Cash",
+                            primaryValue = ShopFormatters.formatAfn(summary.availableRepairMoneyAfn),
+                            detailLine1 = "Paid: ${ShopFormatters.formatAfn(summary.repairCollectedAfn)} • Exp: -${ShopFormatters.formatAfn(summary.expensesFromRepairAfn)}",
                             detailLine2 = "Exp: ${ShopFormatters.formatAfn(summary.repairExpectedTotalAfn)} • Due: ${ShopFormatters.formatAfn(summary.repairDueAfn)}",
                             accent = StatusWarning,
                             modifier = Modifier
@@ -294,7 +298,7 @@ fun DashboardScreen(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Shop Wallet Reserve",
+                                    text = "Main Cash Box (Wallet)",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -307,7 +311,7 @@ fun DashboardScreen(
                                     color = if (summary.walletBalanceAfn < 0) StatusDanger else StatusInfo
                                 )
                                 Text(
-                                    text = "All Liquid: ${ShopFormatters.formatAfn(summary.allLiquidCashAfn)} • Phones from Wallet: ${ShopFormatters.formatAfn(summary.phonesBoughtFromWalletAfn)}",
+                                    text = "Treasury: ${ShopFormatters.formatAfn(summary.allLiquidCashAfn)} • Exp: -${ShopFormatters.formatAfn(summary.expensesFromCashBoxAfn)}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -323,6 +327,61 @@ fun DashboardScreen(
                                     .testTag("dashboard_wallet_manage_button")
                             ) {
                                 Text("Manage", maxLines = 1)
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    SectionCard(
+                        borderColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.40f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onOpenLoans)
+                            .testTag("dashboard_loans_card")
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconBadge(
+                                icon = Icons.Filled.Handshake,
+                                tint = MaterialTheme.colorScheme.tertiary,
+                                size = 44.dp,
+                                iconSize = 22.dp,
+                                contentDescription = "Udhaar / Qarz Ledger"
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Udhaar / Qarz Center",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "Receive: ${ShopFormatters.formatAfn(summary.totalLoanReceivableAfn)}  •  Pay: ${ShopFormatters.formatAfn(summary.totalLoanPayableAfn)}",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "${summary.openLoansCount} active agreements • Net: ${ShopFormatters.formatAfn(summary.netLoanPositionAfn)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (summary.netLoanPositionAfn < 0) StatusDanger else StatusSuccess,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            FilledTonalButton(
+                                onClick = onOpenLoans,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("dashboard_loans_open_button")
+                            ) {
+                                Text("Open", maxLines = 1)
                             }
                         }
                     }
@@ -465,11 +524,11 @@ fun DashboardScreen(
                             modifier = Modifier.weight(1f)
                         )
                         QuickActionButton(
-                            icon = Icons.Filled.AccountBalanceWallet,
-                            label = "Wallet",
-                            tint = StatusInfo,
-                            testTag = "quick_wallet_button",
-                            onClick = onOpenWallet,
+                            icon = Icons.Filled.Handshake,
+                            label = "Udhaar",
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            testTag = "quick_loans_button",
+                            onClick = onOpenLoans,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -478,11 +537,39 @@ fun DashboardScreen(
                 item {
                     SectionCard {
                         Text(
-                            text = "Reports, Web Portal & System",
+                            text = "Accounting Suite, Reports & System",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilledTonalButton(
+                                onClick = onOpenLedger,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("dashboard_ledger_button")
+                            ) {
+                                Icon(Icons.Filled.AccountBalance, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Cashbook", maxLines = 1)
+                            }
+                            FilledTonalButton(
+                                onClick = onOpenWallet,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("dashboard_wallet_tool_button")
+                            ) {
+                                Icon(Icons.Filled.AccountBalanceWallet, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Cash Box", maxLines = 1)
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -949,26 +1036,33 @@ fun ReportsScreen(
                 item {
                     SectionCard {
                         Text(
-                            text = "Separated Account Buckets (AFN)",
+                            text = "3-Account Balance Sheet (AFN)",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(10.dp))
-                        ReportBucketRow("All Money (Sales + Repairs)", summary.totalAllRevenueAfn, MaterialTheme.colorScheme.primary)
+                        ReportBucketRow("All Revenue (Sales + Repairs)", summary.totalAllRevenueAfn, MaterialTheme.colorScheme.primary)
                         HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.14f))
-                        ReportBucketRow("Mobile Store Sales Revenue", summary.totalSalesRevenueAfn, StatusSuccess)
-                        ReportBucketRow("  • Store Available Cash", summary.availableSalesMoneyAfn, StatusSuccess)
+                        ReportBucketRow("Main Cash Box Balance", summary.walletBalanceAfn, StatusInfo)
+                        ReportBucketRow("  • Deposits / Withdrawals", summary.walletDepositsAfn - summary.walletWithdrawalsAfn, StatusInfo)
+                        ReportBucketRow("  • Expenses from Cash Box", -summary.expensesFromCashBoxAfn, StatusDanger)
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.14f))
+                        ReportBucketRow("Mobile Shop Account Cash", summary.availableSalesMoneyAfn, StatusSuccess)
+                        ReportBucketRow("  • Paid Sales Revenue", summary.paidSalesRevenueAfn, StatusSuccess)
+                        ReportBucketRow("  • Expenses from Shop", -summary.expensesFromShopAfn, StatusDanger)
                         ReportBucketRow("  • Store Sales Profit", summary.totalSalesProfitAfn, StatusSuccess)
                         ReportBucketRow("  • Store Pending Due", summary.pendingSalesRevenueAfn, StatusWarning)
                         HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.14f))
-                        ReportBucketRow("Repair Lab Collected", summary.repairCollectedAfn, StatusWarning)
-                        ReportBucketRow("  • Repair Available Cash", summary.availableRepairMoneyAfn, StatusWarning)
+                        ReportBucketRow("Repair Lab Account Cash", summary.availableRepairMoneyAfn, StatusWarning)
+                        ReportBucketRow("  • Repair Fees Collected", summary.repairCollectedAfn, StatusWarning)
+                        ReportBucketRow("  • Expenses from Repair", -summary.expensesFromRepairAfn, StatusDanger)
                         ReportBucketRow("  • Repair Pending Due", summary.repairDueAfn, StatusDanger)
                         HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.14f))
-                        ReportBucketRow("Shop Wallet Balance", summary.walletBalanceAfn, StatusInfo)
-                        ReportBucketRow("All Liquid Cash (After Expenses)", summary.allLiquidCashAfn, StatusInfo)
-                        ReportBucketRow("Total Business Value", summary.totalBusinessValueAfn, MaterialTheme.colorScheme.secondary)
-                        ReportBucketRow("Net Profit (Profit + Repair - Exp)", summary.netProfitAfn, if (summary.netProfitAfn < 0) StatusDanger else StatusSuccess)
+                        ReportBucketRow("Loans Receivable (Given)", summary.totalLoanReceivableAfn, StatusSuccess)
+                        ReportBucketRow("Loans Payable (Taken)", -summary.totalLoanPayableAfn, StatusDanger)
+                        ReportBucketRow("All Liquid Treasury (3 Accounts)", summary.allLiquidCashAfn, StatusInfo)
+                        ReportBucketRow("True Net Worth (+Stock +Loans)", summary.totalBusinessValueAfn, MaterialTheme.colorScheme.secondary)
+                        ReportBucketRow("Net Operating Profit", summary.netProfitAfn, if (summary.netProfitAfn < 0) StatusDanger else StatusSuccess)
                     }
                 }
 
@@ -1103,6 +1197,27 @@ fun ReportsScreen(
                         title = "Stock Funded By",
                         items = summary.phonesByFundingSource.map { it.key to ShopFormatters.formatAfn(it.value) },
                         emptyLabel = "No funded phone purchases recorded yet."
+                    )
+                }
+
+                item {
+                    BreakdownCard(
+                        title = "Expenses by Account",
+                        items = summary.expensesByAccount.map { it.key to ShopFormatters.formatAfn(it.value) },
+                        emptyLabel = "No account-tagged expenses yet."
+                    )
+                }
+
+                item {
+                    BreakdownCard(
+                        title = "Udhaar / Qarz Summary",
+                        items = listOf(
+                            "Receivable (Given)" to ShopFormatters.formatAfn(summary.totalLoanReceivableAfn),
+                            "Payable (Taken)" to ShopFormatters.formatAfn(summary.totalLoanPayableAfn),
+                            "Net Loan Position" to ShopFormatters.formatAfn(summary.netLoanPositionAfn),
+                            "Open / Partial Loans" to "${summary.openLoansCount} records"
+                        ),
+                        emptyLabel = "No loans recorded yet."
                     )
                 }
 

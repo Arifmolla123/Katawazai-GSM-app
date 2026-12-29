@@ -91,6 +91,7 @@ data class Expense(
     val expenseDate: String = "",
     val amountAfn: Double = 0.0,
     val category: String = ExpenseCategory.OTHER.label,
+    val accountSource: String = ExpenseAccount.CASH_BOX.label,
     val note: String? = null,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
@@ -110,6 +111,58 @@ data class WalletEntry(
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
 
+@Keep
+@IgnoreExtraProperties
+data class LoanRecord(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val partner: String = "Katawazai GSM",
+    val personName: String = "",
+    val phoneNumber: String? = null,
+    val direction: String = LoanDirection.GIVEN.label,
+    val accountSource: String = ExpenseAccount.CASH_BOX.label,
+    val amountAfn: Double = 0.0,
+    val paidAmountAfn: Double = 0.0,
+    val loanDate: String = "",
+    val dueDate: String? = null,
+    val status: String = LoanStatus.OPEN.label,
+    val note: String? = null,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+) {
+    val remainingAfn: Double
+        get() = (amountAfn - paidAmountAfn).coerceAtLeast(0.0)
+}
+
+@Keep
+@IgnoreExtraProperties
+data class LoanRepayment(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val partner: String = "Katawazai GSM",
+    val loanId: String = "",
+    val personName: String = "",
+    val direction: String = LoanDirection.GIVEN.label,
+    val accountSource: String = ExpenseAccount.CASH_BOX.label,
+    val amountAfn: Double = 0.0,
+    val repaymentDate: String = "",
+    val note: String? = null,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+data class LedgerItem(
+    val id: String,
+    val date: String,
+    val title: String,
+    val subtitle: String,
+    val account: String,
+    val typeLabel: String,
+    val amountAfn: Double,
+    val sortTimeMs: Long,
+    val targetRoute: String? = null
+)
+
 data class ShopReportSummary(
     val totalPhones: Int = 0,
     val inStockCount: Int = 0,
@@ -126,11 +179,21 @@ data class ShopReportSummary(
     val repairExpectedTotalAfn: Double = 0.0,
     val repairDueAfn: Double = 0.0,
     val totalExpensesAfn: Double = 0.0,
+    val expensesFromCashBoxAfn: Double = 0.0,
+    val expensesFromShopAfn: Double = 0.0,
+    val expensesFromRepairAfn: Double = 0.0,
     val walletDepositsAfn: Double = 0.0,
     val walletWithdrawalsAfn: Double = 0.0,
     val phonesBoughtFromWalletAfn: Double = 0.0,
     val phonesBoughtFromSalesAfn: Double = 0.0,
     val phonesBoughtFromRepairAfn: Double = 0.0,
+    val loanCashNetCashBoxAfn: Double = 0.0,
+    val loanCashNetShopAfn: Double = 0.0,
+    val loanCashNetRepairAfn: Double = 0.0,
+    val totalLoanReceivableAfn: Double = 0.0,
+    val totalLoanPayableAfn: Double = 0.0,
+    val netLoanPositionAfn: Double = 0.0,
+    val openLoansCount: Int = 0,
     val walletBalanceAfn: Double = 0.0,
     val availableSalesMoneyAfn: Double = 0.0,
     val availableRepairMoneyAfn: Double = 0.0,
@@ -142,6 +205,7 @@ data class ShopReportSummary(
     val repairsByStatus: Map<String, Int> = emptyMap(),
     val salesByPaymentMethod: Map<String, Double> = emptyMap(),
     val expensesByCategory: Map<String, Double> = emptyMap(),
+    val expensesByAccount: Map<String, Double> = emptyMap(),
     val phonesByFundingSource: Map<String, Double> = emptyMap()
 )
 

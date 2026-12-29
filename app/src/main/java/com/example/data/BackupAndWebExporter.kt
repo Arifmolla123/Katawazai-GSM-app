@@ -11,7 +11,9 @@ object BackupAndWebExporter {
         sales: List<Sale>,
         repairs: List<RepairJob>,
         expenses: List<Expense>,
-        walletEntries: List<WalletEntry> = emptyList()
+        walletEntries: List<WalletEntry> = emptyList(),
+        loans: List<LoanRecord> = emptyList(),
+        loanRepayments: List<LoanRepayment> = emptyList()
     ): String {
         val root = JSONObject()
         root.put("app", "Katawazai GSM")
@@ -105,6 +107,7 @@ object BackupAndWebExporter {
                             put("expenseDate", e.expenseDate)
                             put("amountAfn", e.amountAfn)
                             put("category", e.category)
+                            put("accountSource", ExpenseAccount.fromRaw(e.accountSource).label)
                             put("note", e.note.orEmpty())
                         }
                     )
@@ -123,6 +126,50 @@ object BackupAndWebExporter {
                             put("type", w.type)
                             put("amountAfn", w.amountAfn)
                             put("note", w.note.orEmpty())
+                        }
+                    )
+                }
+            }
+        )
+        root.put(
+            "loans",
+            JSONArray().apply {
+                loans.forEach { l ->
+                    put(
+                        JSONObject().apply {
+                            put("id", l.id)
+                            put("partner", l.partner)
+                            put("personName", l.personName)
+                            put("phoneNumber", l.phoneNumber.orEmpty())
+                            put("direction", l.direction)
+                            put("accountSource", l.accountSource)
+                            put("amountAfn", l.amountAfn)
+                            put("paidAmountAfn", l.paidAmountAfn)
+                            put("remainingAfn", l.remainingAfn)
+                            put("loanDate", l.loanDate)
+                            put("dueDate", l.dueDate.orEmpty())
+                            put("status", l.status)
+                            put("note", l.note.orEmpty())
+                        }
+                    )
+                }
+            }
+        )
+        root.put(
+            "loanRepayments",
+            JSONArray().apply {
+                loanRepayments.forEach { r ->
+                    put(
+                        JSONObject().apply {
+                            put("id", r.id)
+                            put("partner", r.partner)
+                            put("loanId", r.loanId)
+                            put("personName", r.personName)
+                            put("direction", r.direction)
+                            put("accountSource", r.accountSource)
+                            put("amountAfn", r.amountAfn)
+                            put("repaymentDate", r.repaymentDate)
+                            put("note", r.note.orEmpty())
                         }
                     )
                 }
@@ -190,11 +237,13 @@ object BackupAndWebExporter {
               <h1>Katawazai GSM Portal</h1>
               <p>Partner: <strong>$partner</strong> • Status: <span class="warn">$access</span></p>
               <div class="grid">
-                <div class="kpi"><div class="kpi-label">All Money (Sales + Repairs)</div><div class="kpi-val">${ShopFormatters.formatAfn(summary.totalAllRevenueAfn)}</div></div>
-                <div class="kpi"><div class="kpi-label">Mobile Store Sales</div><div class="kpi-val">${ShopFormatters.formatAfn(summary.totalSalesRevenueAfn)}</div></div>
-                <div class="kpi"><div class="kpi-label">Repair Money Collected</div><div class="kpi-val">${ShopFormatters.formatAfn(summary.repairCollectedAfn)}</div></div>
-                <div class="kpi"><div class="kpi-label">Wallet Cash Balance</div><div class="kpi-val">${ShopFormatters.formatAfn(summary.walletBalanceAfn)}</div></div>
-                <div class="kpi"><div class="kpi-label">Phones In Stock</div><div class="kpi-val">${summary.inStockCount} / ${summary.totalPhones}</div></div>
+                <div class="kpi"><div class="kpi-label">All Revenue (Sales + Repairs)</div><div class="kpi-val">${ShopFormatters.formatAfn(summary.totalAllRevenueAfn)}</div></div>
+                <div class="kpi"><div class="kpi-label">Mobile Shop Cash</div><div class="kpi-val">${ShopFormatters.formatAfn(summary.availableSalesMoneyAfn)}</div></div>
+                <div class="kpi"><div class="kpi-label">Repair Lab Cash</div><div class="kpi-val">${ShopFormatters.formatAfn(summary.availableRepairMoneyAfn)}</div></div>
+                <div class="kpi"><div class="kpi-label">Main Cash Box</div><div class="kpi-val">${ShopFormatters.formatAfn(summary.walletBalanceAfn)}</div></div>
+                <div class="kpi"><div class="kpi-label">Loans Receivable (Given)</div><div class="kpi-val">${ShopFormatters.formatAfn(summary.totalLoanReceivableAfn)}</div></div>
+                <div class="kpi"><div class="kpi-label">Loans Payable (Taken)</div><div class="kpi-val">${ShopFormatters.formatAfn(summary.totalLoanPayableAfn)}</div></div>
+                <div class="kpi"><div class="kpi-label">All Liquid Cash</div><div class="kpi-val">${ShopFormatters.formatAfn(summary.allLiquidCashAfn)}</div></div>
                 <div class="kpi"><div class="kpi-label">Net Profit</div><div class="kpi-val">${ShopFormatters.formatAfn(summary.netProfitAfn)}</div></div>
               </div>
             </div>

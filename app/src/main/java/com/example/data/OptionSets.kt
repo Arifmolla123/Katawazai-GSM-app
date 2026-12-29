@@ -122,3 +122,38 @@ enum class WalletEntryType(val label: String) {
     }
 }
 
+enum class ExpenseAccount(val label: String) {
+    CASH_BOX("Cash Box"),
+    MOBILE_SHOP("Mobile Shop"),
+    MOBILE_REPAIRING("Mobile Repairing");
+
+    companion object {
+        fun fromRaw(raw: String?): ExpenseAccount = when (raw) {
+            CASH_BOX.label, CASH_BOX.name, FundingSource.WALLET.label -> CASH_BOX
+            MOBILE_SHOP.label, MOBILE_SHOP.name, FundingSource.SALES_MONEY.label -> MOBILE_SHOP
+            MOBILE_REPAIRING.label, MOBILE_REPAIRING.name, FundingSource.REPAIR_MONEY.label -> MOBILE_REPAIRING
+            else -> CASH_BOX
+        }
+    }
+}
+
+enum class LoanDirection(val label: String) {
+    GIVEN("Given"),
+    TAKEN("Taken");
+
+    companion object {
+        fun fromRaw(raw: String?): LoanDirection =
+            entries.firstOrNull { it.label == raw || it.name == raw } ?: GIVEN
+    }
+}
+
+enum class LoanStatus(val label: String) {
+    OPEN("Open"),
+    PARTIAL("Partial"),
+    SETTLED("Settled");
+
+    companion object {
+        fun fromRaw(raw: String?): LoanStatus =
+            entries.firstOrNull { it.label == raw || it.name == raw } ?: OPEN
+    }
+}

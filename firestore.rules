@@ -91,6 +91,7 @@ service cloud.firestore {
              data.expenseDate is string && data.expenseDate.size() >= 1 && data.expenseDate.size() <= 40 &&
              data.amountAfn is number && data.amountAfn >= 0 &&
              data.category in ['Rent', 'Utilities', 'Parts & Tools', 'Staff Salary', 'Marketing', 'Transport', 'Other'] &&
+             (!('accountSource' in data) || data.accountSource in ['Cash Box', 'Mobile Shop', 'Mobile Repairing']) &&
              (!('note' in data) || (data.note is string && data.note.size() <= 500)) &&
              data.createdAt is timestamp && data.createdAt <= request.time &&
              data.updatedAt is timestamp && data.updatedAt <= request.time;
@@ -102,6 +103,37 @@ service cloud.firestore {
              data.entryDate is string && data.entryDate.size() >= 1 && data.entryDate.size() <= 40 &&
              data.type in ['Deposit', 'Withdrawal'] &&
              data.amountAfn is number && data.amountAfn >= 0 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLoan(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.partner is string && data.partner.size() >= 1 && data.partner.size() <= 80 &&
+             data.personName is string && data.personName.size() >= 1 && data.personName.size() <= 80 &&
+             (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 30)) &&
+             data.direction in ['Given', 'Taken'] &&
+             data.accountSource in ['Cash Box', 'Mobile Shop', 'Mobile Repairing'] &&
+             data.amountAfn is number && data.amountAfn >= 0 &&
+             data.paidAmountAfn is number && data.paidAmountAfn >= 0 &&
+             data.loanDate is string && data.loanDate.size() >= 1 && data.loanDate.size() <= 40 &&
+             (!('dueDate' in data) || (data.dueDate is string && data.dueDate.size() <= 40)) &&
+             data.status in ['Open', 'Partial', 'Settled'] &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLoanRepayment(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.partner is string && data.partner.size() >= 1 && data.partner.size() <= 80 &&
+             data.loanId is string && data.loanId.size() >= 1 && data.loanId.size() <= 128 &&
+             data.personName is string && data.personName.size() >= 1 && data.personName.size() <= 80 &&
+             data.direction in ['Given', 'Taken'] &&
+             data.accountSource in ['Cash Box', 'Mobile Shop', 'Mobile Repairing'] &&
+             data.amountAfn is number && data.amountAfn >= 0 &&
+             data.repaymentDate is string && data.repaymentDate.size() >= 1 && data.repaymentDate.size() <= 40 &&
              (!('note' in data) || (data.note is string && data.note.size() <= 500)) &&
              data.createdAt is timestamp && data.createdAt <= request.time &&
              data.updatedAt is timestamp && data.updatedAt <= request.time;
@@ -193,7 +225,7 @@ service cloud.firestore {
         allow create: if isOwner(userId) &&
                          isValidId(expenseId) &&
                          incoming().keys().hasAll(['userId', 'partner', 'expenseDate', 'amountAfn', 'category', 'createdAt', 'updatedAt']) &&
-                         incoming().keys().hasOnly(['userId', 'partner', 'expenseDate', 'amountAfn', 'category', 'note', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'partner', 'expenseDate', 'amountAfn', 'category', 'accountSource', 'note', 'createdAt', 'updatedAt']) &&
                          isValidExpense(incoming(), userId);
 
         allow update: if isOwner(userId) &&
@@ -201,7 +233,7 @@ service cloud.firestore {
                          incoming().userId == existing().userId &&
                          incoming().createdAt == existing().createdAt &&
                          isValidExpense(incoming(), userId) &&
-                         incoming().diff(existing()).affectedKeys().hasOnly(['partner', 'expenseDate', 'amountAfn', 'category', 'note', 'updatedAt']);
+                         incoming().diff(existing()).affectedKeys().hasOnly(['partner', 'expenseDate', 'amountAfn', 'category', 'accountSource', 'note', 'updatedAt']);
 
         allow delete: if isOwner(userId) && isValidId(expenseId);
       }
@@ -224,6 +256,46 @@ service cloud.firestore {
                          incoming().diff(existing()).affectedKeys().hasOnly(['partner', 'entryDate', 'type', 'amountAfn', 'note', 'updatedAt']);
 
         allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /loans/{loanId} {
+        allow get: if isOwner(userId) && isValidId(loanId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(loanId) &&
+                         incoming().keys().hasAll(['userId', 'partner', 'personName', 'direction', 'accountSource', 'amountAfn', 'paidAmountAfn', 'loanDate', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'partner', 'personName', 'phoneNumber', 'direction', 'accountSource', 'amountAfn', 'paidAmountAfn', 'loanDate', 'dueDate', 'status', 'note', 'createdAt', 'updatedAt']) &&
+                         isValidLoan(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(loanId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidLoan(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['partner', 'personName', 'phoneNumber', 'direction', 'accountSource', 'amountAfn', 'paidAmountAfn', 'loanDate', 'dueDate', 'status', 'note', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(loanId);
+      }
+
+      match /loan_repayments/{repaymentId} {
+        allow get: if isOwner(userId) && isValidId(repaymentId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(repaymentId) &&
+                         incoming().keys().hasAll(['userId', 'partner', 'loanId', 'personName', 'direction', 'accountSource', 'amountAfn', 'repaymentDate', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'partner', 'loanId', 'personName', 'direction', 'accountSource', 'amountAfn', 'repaymentDate', 'note', 'createdAt', 'updatedAt']) &&
+                         isValidLoanRepayment(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(repaymentId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidLoanRepayment(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['partner', 'loanId', 'personName', 'direction', 'accountSource', 'amountAfn', 'repaymentDate', 'note', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(repaymentId);
       }
     }
   }

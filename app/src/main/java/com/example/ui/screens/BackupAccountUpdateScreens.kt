@@ -69,6 +69,8 @@ import com.example.data.Expense
 import com.example.data.Phone
 import com.example.data.RepairJob
 import com.example.data.Sale
+import com.example.data.LoanRecord
+import com.example.data.LoanRepayment
 import com.example.data.ShopFormatters
 import com.example.data.ShopUser
 import com.example.data.WalletEntry
@@ -91,6 +93,8 @@ fun DataBackupScreen(
     repairs: List<RepairJob>,
     expenses: List<Expense>,
     walletEntries: List<WalletEntry> = emptyList(),
+    loans: List<LoanRecord> = emptyList(),
+    loanRepayments: List<LoanRepayment> = emptyList(),
     onOpenWebBackupPage: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -98,8 +102,8 @@ fun DataBackupScreen(
     val context = LocalContext.current
     var exportStatus by remember { mutableStateOf<String?>(null) }
 
-    val jsonBackup = remember(user, phones, sales, repairs, expenses, walletEntries) {
-        BackupAndWebExporter.buildFullBackupJson(user, phones, sales, repairs, expenses, walletEntries)
+    val jsonBackup = remember(user, phones, sales, repairs, expenses, walletEntries, loans, loanRepayments) {
+        BackupAndWebExporter.buildFullBackupJson(user, phones, sales, repairs, expenses, walletEntries, loans, loanRepayments)
     }
 
     val createJsonLauncher = rememberLauncherForActivityResult(
@@ -178,7 +182,13 @@ fun DataBackupScreen(
                     SnapshotStatTile(label = "Expenses", count = expenses.size, modifier = Modifier.weight(1f))
                 }
                 Spacer(modifier = Modifier.height(8.dp))
-                SnapshotStatTile(label = "Wallet Entries", count = walletEntries.size, modifier = Modifier.fillMaxWidth())
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SnapshotStatTile(label = "Cash Box", count = walletEntries.size, modifier = Modifier.weight(1f))
+                    SnapshotStatTile(label = "Loans / Qarz", count = loans.size, modifier = Modifier.weight(1f))
+                }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -681,10 +691,10 @@ fun UpdateAppScreen(
                 Text("What's Included in v1.0.0", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.height(10.dp))
                 val features = listOf(
-                    "15 mobile shop views: Welcome, Recovery, Dashboard, Reports, Inventory, Phone, Sales, Sale, Repairs, Repair, Expenses, Expense, Data Backup, Account & Backup, and App Updates.",
-                    "4 web companion pages: /index, /404, /reset_pw, and /backup_export.",
-                    "Native QR & Barcode Scanner Live powered by CameraX + ML Kit.",
-                    "Firestore real-time partner sync & AFN currency accounting."
+                    "3-Account Executive Accounting: Main Cash Box, Mobile Shop, and Mobile Repairing tracked separately with real-time balances.",
+                    "Udhaar / Qarz Loan Center: Track money given or taken with partial installments, repayment history, and automatic account sync.",
+                    "Complete Cashbook Ledger & Account-Tagged Expenses across all shop categories.",
+                    "Camera + Gallery device photos, CameraX IMEI/QR scanner, Firestore live sync, and full JSON backup export."
                 )
                 features.forEach { feature ->
                     Row(

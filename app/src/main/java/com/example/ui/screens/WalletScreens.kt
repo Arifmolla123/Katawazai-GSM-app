@@ -100,8 +100,8 @@ fun WalletScreen(
     Scaffold(
         topBar = {
             ShopTopBar(
-                title = "Shop Wallet & Funds",
-                subtitle = "Separate Cash Buckets (AFN)",
+                title = "Main Cash Box & Accounts",
+                subtitle = "3 Separate Accounting Buckets (AFN)",
                 onBack = onBack
             )
         }
@@ -137,13 +137,13 @@ fun WalletScreen(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "ALL LIQUID CASH BALANCE",
+                                    text = "TOTAL LIQUID TREASURY",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = Color(0xFFFECACA)
                                 )
                             }
                             StatusPill(
-                                text = "Wallet + Store + Repair",
+                                text = "3 Live Accounts",
                                 containerColor = Color(0xFFEF4444).copy(alpha = 0.25f),
                                 contentColor = Color(0xFFFEE2E2)
                             )
@@ -156,7 +156,7 @@ fun WalletScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "After phone purchases & shop expenses (${ShopFormatters.formatAfn(summary.totalExpensesAfn)})",
+                            text = "Expenses & Loans automatically deducted from each account",
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.78f)
                         )
@@ -167,9 +167,9 @@ fun WalletScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            WalletHeroMini("Wallet Cash", summary.walletBalanceAfn, Color(0xFF93C5FD))
-                            WalletHeroMini("Sales Cash", summary.availableSalesMoneyAfn, Color(0xFF86EFAC))
-                            WalletHeroMini("Repair Cash", summary.availableRepairMoneyAfn, Color(0xFFFDE68A))
+                            WalletHeroMini("Cash Box", summary.walletBalanceAfn, Color(0xFF93C5FD))
+                            WalletHeroMini("Mobile Shop", summary.availableSalesMoneyAfn, Color(0xFF86EFAC))
+                            WalletHeroMini("Repair Lab", summary.availableRepairMoneyAfn, Color(0xFFFDE68A))
                         }
                     }
                 }
@@ -354,8 +354,8 @@ fun WalletScreen(
                         FundBreakdownRow(
                             icon = Icons.Filled.AccountBalanceWallet,
                             tint = StatusInfo,
-                            title = "Wallet Reserve",
-                            detail = "In: ${ShopFormatters.formatAfn(summary.walletDepositsAfn)} • Out: ${ShopFormatters.formatAfn(summary.walletWithdrawalsAfn)} • Phones: ${ShopFormatters.formatAfn(summary.phonesBoughtFromWalletAfn)}",
+                            title = "Main Cash Box (Wallet)",
+                            detail = "In: ${ShopFormatters.formatAfn(summary.walletDepositsAfn)} • Out: ${ShopFormatters.formatAfn(summary.walletWithdrawalsAfn)} • Phones: ${ShopFormatters.formatAfn(summary.phonesBoughtFromWalletAfn)} • Exp: ${ShopFormatters.formatAfn(summary.expensesFromCashBoxAfn)} • Loan Net: ${ShopFormatters.formatAfn(summary.loanCashNetCashBoxAfn)}",
                             balance = summary.walletBalanceAfn
                         )
                         HorizontalDivider(
@@ -365,8 +365,8 @@ fun WalletScreen(
                         FundBreakdownRow(
                             icon = Icons.Filled.PointOfSale,
                             tint = StatusSuccess,
-                            title = "Mobile Store (Sales Money)",
-                            detail = "Paid Sales: ${ShopFormatters.formatAfn(summary.paidSalesRevenueAfn)} • Phones Bought: ${ShopFormatters.formatAfn(summary.phonesBoughtFromSalesAfn)}",
+                            title = "Mobile Shop Account",
+                            detail = "Paid Sales: ${ShopFormatters.formatAfn(summary.paidSalesRevenueAfn)} • Phones: ${ShopFormatters.formatAfn(summary.phonesBoughtFromSalesAfn)} • Exp: ${ShopFormatters.formatAfn(summary.expensesFromShopAfn)} • Loan Net: ${ShopFormatters.formatAfn(summary.loanCashNetShopAfn)}",
                             balance = summary.availableSalesMoneyAfn
                         )
                         HorizontalDivider(
@@ -376,8 +376,8 @@ fun WalletScreen(
                         FundBreakdownRow(
                             icon = Icons.Filled.Build,
                             tint = StatusWarning,
-                            title = "Repair Lab (Repair Money)",
-                            detail = "Collected: ${ShopFormatters.formatAfn(summary.repairCollectedAfn)} • Phones Bought: ${ShopFormatters.formatAfn(summary.phonesBoughtFromRepairAfn)}",
+                            title = "Mobile Repairing Account",
+                            detail = "Collected: ${ShopFormatters.formatAfn(summary.repairCollectedAfn)} • Phones: ${ShopFormatters.formatAfn(summary.phonesBoughtFromRepairAfn)} • Exp: ${ShopFormatters.formatAfn(summary.expensesFromRepairAfn)} • Loan Net: ${ShopFormatters.formatAfn(summary.loanCashNetRepairAfn)}",
                             balance = summary.availableRepairMoneyAfn
                         )
                     }

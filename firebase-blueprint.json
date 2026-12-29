@@ -112,6 +112,10 @@
           "type": "string",
           "enum": ["Rent", "Utilities", "Parts & Tools", "Staff Salary", "Marketing", "Transport", "Other"]
         },
+        "accountSource": {
+          "type": "string",
+          "enum": ["Cash Box", "Mobile Shop", "Mobile Repairing"]
+        },
         "note": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -136,6 +140,47 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "partner", "entryDate", "type", "amountAfn", "createdAt", "updatedAt"]
+    },
+    "LoanRecord": {
+      "title": "LoanRecord",
+      "description": "Loan / Udhaar (Qarz) record for money given or taken in AFN.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "partner": { "type": "string" },
+        "personName": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "direction": { "type": "string", "enum": ["Given", "Taken"] },
+        "accountSource": { "type": "string", "enum": ["Cash Box", "Mobile Shop", "Mobile Repairing"] },
+        "amountAfn": { "type": "number" },
+        "paidAmountAfn": { "type": "number" },
+        "loanDate": { "type": "string" },
+        "dueDate": { "type": "string" },
+        "status": { "type": "string", "enum": ["Open", "Partial", "Settled"] },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "partner", "personName", "direction", "accountSource", "amountAfn", "paidAmountAfn", "loanDate", "status", "createdAt", "updatedAt"]
+    },
+    "LoanRepayment": {
+      "title": "LoanRepayment",
+      "description": "Partial or full repayment linked to a LoanRecord.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "partner": { "type": "string" },
+        "loanId": { "type": "string" },
+        "personName": { "type": "string" },
+        "direction": { "type": "string", "enum": ["Given", "Taken"] },
+        "accountSource": { "type": "string", "enum": ["Cash Box", "Mobile Shop", "Mobile Repairing"] },
+        "amountAfn": { "type": "number" },
+        "repaymentDate": { "type": "string" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "partner", "loanId", "personName", "direction", "accountSource", "amountAfn", "repaymentDate", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -162,6 +207,14 @@
     "/users/{userId}/wallet_entries/{entryId}": {
       "schema": { "$ref": "#/entities/WalletEntry" },
       "description": "Shop wallet deposits and withdrawals belonging to the shop user."
+    },
+    "/users/{userId}/loans/{loanId}": {
+      "schema": { "$ref": "#/entities/LoanRecord" },
+      "description": "Loan / Udhaar (Qarz) records belonging to the shop user."
+    },
+    "/users/{userId}/loan_repayments/{repaymentId}": {
+      "schema": { "$ref": "#/entities/LoanRepayment" },
+      "description": "Loan repayment entries belonging to the shop user."
     }
   }
 }

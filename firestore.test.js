@@ -345,3 +345,131 @@ test("Phones fundingSource validation and Wallet Entries CRUD/isolation", async 
   );
 });
 
+test("Expenses accountSource, Loans / Udhaar (Qarz), and Loan Repayments rules", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const now = new Date(Date.now() - 5000);
+
+  // Expense with valid accountSource
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("expenses").doc("exp_acc").set({
+      userId: ALICE_UID,
+      partner: "Katawazai GSM",
+      expenseDate: "2026-12-29",
+      amountAfn: 1200,
+      category: "Parts & Tools",
+      accountSource: "Mobile Repairing",
+      note: "Soldering iron & flux",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("expenses").doc("exp_acc").update({
+      accountSource: "Cash Box",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Expense with invalid accountSource rejected
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("expenses").doc("exp_bad_acc").set({
+      userId: ALICE_UID,
+      partner: "Katawazai GSM",
+      expenseDate: "2026-12-29",
+      amountAfn: 500,
+      category: "Other",
+      accountSource: "Random Bank",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Loan create & update
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("loans").doc("loan_1").set({
+      userId: ALICE_UID,
+      partner: "Katawazai GSM",
+      personName: "Haji Karim",
+      phoneNumber: "+93700555111",
+      direction: "Given",
+      accountSource: "Mobile Shop",
+      amountAfn: 15000,
+      paidAmountAfn: 0,
+      loanDate: "2026-12-29",
+      dueDate: "2027-01-15",
+      status: "Open",
+      note: "Short-term udhaar",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("loans").doc("loan_1").update({
+      paidAmountAfn: 5000,
+      status: "Partial",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Loan invalid direction & negative amount rejected
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("loans").doc("loan_bad").set({
+      userId: ALICE_UID,
+      partner: "Katawazai GSM",
+      personName: "Test",
+      direction: "Stolen",
+      accountSource: "Cash Box",
+      amountAfn: 1000,
+      paidAmountAfn: 0,
+      loanDate: "2026-12-29",
+      status: "Open",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Loan repayment CRUD
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("loan_repayments").doc("rep_1").set({
+      userId: ALICE_UID,
+      partner: "Katawazai GSM",
+      loanId: "loan_1",
+      personName: "Haji Karim",
+      direction: "Given",
+      accountSource: "Cash Box",
+      amountAfn: 5000,
+      repaymentDate: "2026-12-29",
+      note: "First installment",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("loan_repayments").get()
+  );
+
+  // Cross-user and unauth isolation
+  await assertFails(unauthDb.collection("users").doc(ALICE_UID).collection("loans").get());
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("loans").get());
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("loan_repayments").get());
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("loans").doc("loan_hijack").set({
+      userId: ALICE_UID,
+      partner: "Katawazai GSM",
+      personName: "Hijack",
+      direction: "Taken",
+      accountSource: "Cash Box",
+      amountAfn: 1000,
+      paidAmountAfn: 0,
+      loanDate: "2026-12-29",
+      status: "Open",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+});

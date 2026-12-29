@@ -38,6 +38,8 @@ class ShopRepository(
     private fun repairsCol(uid: String) = userDoc(uid).collection("repairs")
     private fun expensesCol(uid: String) = userDoc(uid).collection("expenses")
     private fun walletEntriesCol(uid: String) = userDoc(uid).collection("wallet_entries")
+    private fun loansCol(uid: String) = userDoc(uid).collection("loans")
+    private fun loanRepaymentsCol(uid: String) = userDoc(uid).collection("loan_repayments")
 
     fun observeUserProfile(userId: String): Flow<ShopUser?> = flow {
         val uid = requireUserId()
@@ -440,6 +442,7 @@ class ShopRepository(
             require(date.isNotEmpty()) { "Expense date is required" }
             require(expense.amountAfn >= 0.0) { "Amount cannot be negative" }
             val category = ExpenseCategory.fromRaw(expense.category).label
+            val accountSource = ExpenseAccount.fromRaw(expense.accountSource).label
             val note = expense.note?.trim()?.takeIf { it.isNotEmpty() }?.take(500)
 
             if (expense.id.isBlank()) {
@@ -451,6 +454,7 @@ class ShopRepository(
                     "expenseDate" to date,
                     "amountAfn" to expense.amountAfn,
                     "category" to category,
+                    "accountSource" to accountSource,
                     "note" to note,
                     "createdAt" to FieldValue.serverTimestamp(),
                     "updatedAt" to FieldValue.serverTimestamp()
@@ -465,6 +469,7 @@ class ShopRepository(
                     "expenseDate" to date,
                     "amountAfn" to expense.amountAfn,
                     "category" to category,
+                    "accountSource" to accountSource,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
                 updates["note"] = note ?: FieldValue.delete()
@@ -572,6 +577,223 @@ class ShopRepository(
             handleFirestoreError(e, OperationType.DELETE, docPath)
             Result.failure(e)
         }
+    }
+
+    fun observeLoans(userId: String): Flow<List<LoanRecord>> = flow {
+        val uid = requireUserId()
+        check(uid == userId) { "Signed-in user mismatch" }
+        val path = "users/$uid/loans"
+        emitAll(
+            loansCol(uid).snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(LoanRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                        .sortedByDescending { it.updatedAt ?: it.createdAt }
+                }
+                .catch { error -> logFlowError(error, OperationType.LIST, path, uid); throw error }
+        )
+    }
+
+    fun observeLoanRepayments(userId: String): Flow<List<LoanRepayment>> = flow {
+        val uid = requireUserId()
+        check(uid == userId) { "Signed-in user mismatch" }
+        val path = "users/$uid/loan_repayments"
+        emitAll(
+            loanRepaymentsCol(uid).snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(LoanRepayment::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                        .sortedByDescending { it.updatedAt ?: it.createdAt }
+                }
+                .catch { error -> logFlowError(error, OperationType.LIST, path, uid); throw error }
+        )
+    }
+
+    suspend fun upsertLoan(userId: String, loan: LoanRecord): Result<String> {
+        var docPath = "users/$userId/loans"
+        return try {
+            val uid = requireUserId()
+            check(uid == userId)
+            val partner = loan.partner.trim().ifBlank { "Katawazai GSM" }.take(80)
+            val personName = loan.personName.trim().take(80)
+            val phoneNumber = loan.phoneNumber?.trim()?.takeIf { it.isNotEmpty() }?.take(30)
+            val loanDate = loan.loanDate.trim().take(40)
+            val dueDate = loan.dueDate?.trim()?.takeIf { it.isNotEmpty() }?.take(40)
+            val note = loan.note?.trim()?.takeIf { it.isNotEmpty() }?.take(500)
+            require(personName.isNotEmpty()) { "Person name is required" }
+            require(loanDate.isNotEmpty()) { "Loan date is required" }
+            require(loan.amountAfn > 0.0) { "Loan amount must be greater than 0" }
+            val direction = LoanDirection.fromRaw(loan.direction).label
+            val accountSource = ExpenseAccount.fromRaw(loan.accountSource).label
+            val paid = loan.paidAmountAfn.coerceAtLeast(0.0)
+            val status = computeLoanStatus(loan.amountAfn, paid)
+
+            if (loan.id.isBlank()) {
+                val docRef = loansCol(uid).document()
+                docPath = docRef.path
+                val payload = mapOf(
+                    "userId" to uid,
+                    "partner" to partner,
+                    "personName" to personName,
+                    "phoneNumber" to phoneNumber,
+                    "direction" to direction,
+                    "accountSource" to accountSource,
+                    "amountAfn" to loan.amountAfn,
+                    "paidAmountAfn" to paid,
+                    "loanDate" to loanDate,
+                    "dueDate" to dueDate,
+                    "status" to status,
+                    "note" to note,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ).filterValues { it != null }
+                docRef.set(payload).await()
+                Result.success(docRef.id)
+            } else {
+                val docRef = loansCol(uid).document(loan.id)
+                docPath = docRef.path
+                val updates = mutableMapOf<String, Any>(
+                    "partner" to partner,
+                    "personName" to personName,
+                    "direction" to direction,
+                    "accountSource" to accountSource,
+                    "amountAfn" to loan.amountAfn,
+                    "paidAmountAfn" to paid,
+                    "loanDate" to loanDate,
+                    "status" to status,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                updates["phoneNumber"] = phoneNumber ?: FieldValue.delete()
+                updates["dueDate"] = dueDate ?: FieldValue.delete()
+                updates["note"] = note ?: FieldValue.delete()
+                docRef.update(updates).await()
+                Result.success(loan.id)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, if (loan.id.isBlank()) OperationType.CREATE else OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteLoan(userId: String, loanId: String): Result<Unit> {
+        val docPath = "users/$userId/loans/$loanId"
+        return try {
+            val uid = requireUserId()
+            check(uid == userId)
+            require(loanId.isNotBlank())
+            val relatedRepayments = loanRepaymentsCol(uid)
+                .whereEqualTo("loanId", loanId)
+                .get()
+                .await()
+            val batch = db.batch()
+            relatedRepayments.documents.forEach { batch.delete(it.reference) }
+            batch.delete(loansCol(uid).document(loanId))
+            batch.commit().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun recordLoanRepayment(
+        userId: String,
+        loan: LoanRecord,
+        amountAfn: Double,
+        accountSource: String,
+        repaymentDate: String,
+        note: String?
+    ): Result<String> {
+        val docPath = "users/$userId/loan_repayments"
+        return try {
+            val uid = requireUserId()
+            check(uid == userId)
+            require(loan.id.isNotBlank()) { "Loan must be saved first" }
+            require(amountAfn > 0.0) { "Repayment amount must be greater than 0" }
+            val cleanDate = repaymentDate.trim().take(40)
+            require(cleanDate.isNotEmpty()) { "Date is required" }
+            val safeAccount = ExpenseAccount.fromRaw(accountSource).label
+            val safeDirection = LoanDirection.fromRaw(loan.direction).label
+            val safePartner = loan.partner.trim().ifBlank { "Katawazai GSM" }.take(80)
+            val safePerson = loan.personName.trim().take(80)
+            val cleanNote = note?.trim()?.takeIf { it.isNotEmpty() }?.take(500)
+
+            val repRef = loanRepaymentsCol(uid).document()
+            val loanRef = loansCol(uid).document(loan.id)
+            val newPaid = loan.paidAmountAfn + amountAfn
+            val newStatus = computeLoanStatus(loan.amountAfn, newPaid)
+
+            val batch = db.batch()
+            val repPayload = mapOf(
+                "userId" to uid,
+                "partner" to safePartner,
+                "loanId" to loan.id,
+                "personName" to safePerson,
+                "direction" to safeDirection,
+                "accountSource" to safeAccount,
+                "amountAfn" to amountAfn,
+                "repaymentDate" to cleanDate,
+                "note" to cleanNote,
+                "createdAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            ).filterValues { it != null }
+            batch.set(repRef, repPayload)
+            batch.update(
+                loanRef,
+                mapOf(
+                    "paidAmountAfn" to newPaid,
+                    "status" to newStatus,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            )
+            batch.commit().await()
+            Result.success(repRef.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteLoanRepayment(
+        userId: String,
+        loan: LoanRecord,
+        repayment: LoanRepayment
+    ): Result<Unit> {
+        val docPath = "users/$userId/loan_repayments/${repayment.id}"
+        return try {
+            val uid = requireUserId()
+            check(uid == userId)
+            require(repayment.id.isNotBlank() && loan.id.isNotBlank())
+            val newPaid = (loan.paidAmountAfn - repayment.amountAfn).coerceAtLeast(0.0)
+            val newStatus = computeLoanStatus(loan.amountAfn, newPaid)
+            val batch = db.batch()
+            batch.delete(loanRepaymentsCol(uid).document(repayment.id))
+            batch.update(
+                loansCol(uid).document(loan.id),
+                mapOf(
+                    "paidAmountAfn" to newPaid,
+                    "status" to newStatus,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            )
+            batch.commit().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    private fun computeLoanStatus(totalAmount: Double, paidAmount: Double): String = when {
+        paidAmount >= totalAmount && totalAmount > 0.0 -> LoanStatus.SETTLED.label
+        paidAmount > 0.0 -> LoanStatus.PARTIAL.label
+        else -> LoanStatus.OPEN.label
     }
 
     private fun logFlowError(error: Throwable, op: OperationType, path: String, expectedUid: String) {

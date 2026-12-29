@@ -92,6 +92,9 @@ import com.example.ui.screens.ReportsScreen
 import com.example.ui.screens.ResetPasswordScreen
 import com.example.ui.screens.SaleDetailScreen
 import com.example.ui.screens.SalesScreen
+import com.example.ui.screens.AccountingLedgerScreen
+import com.example.ui.screens.LoanDetailScreen
+import com.example.ui.screens.LoansScreen
 import com.example.ui.screens.UpdateAppScreen
 import com.example.ui.screens.WalletScreen
 import com.example.ui.screens.WebPagesScreen
@@ -122,12 +125,16 @@ object ShopRoutes {
     const val UPDATE_APP = "update_app"
     const val SCANNER = "scanner"
     const val WALLET = "wallet"
+    const val LOANS = "loans"
+    const val LOAN_DETAIL = "loan/{loanId}"
+    const val LEDGER = "ledger"
     const val WEB_PORTAL = "web_portal/{page}"
 
     fun phone(id: String = "new") = "phone/$id"
     fun sale(id: String = "new", phoneId: String = "") = "sale/$id?phoneId=$phoneId"
     fun repair(id: String = "new") = "repair/$id"
     fun expense(id: String = "new") = "expense/$id"
+    fun loan(id: String = "new") = "loan/$id"
     fun webPortal(page: String = "index") = "web_portal/$page"
 }
 
@@ -278,6 +285,9 @@ private fun AuthenticatedShopShell(viewModel: ShopViewModel) {
     val repairsState by viewModel.repairsState.collectAsStateWithLifecycle()
     val expensesState by viewModel.expensesState.collectAsStateWithLifecycle()
     val walletEntriesState by viewModel.walletEntriesState.collectAsStateWithLifecycle()
+    val loansState by viewModel.loansState.collectAsStateWithLifecycle()
+    val loanRepaymentsState by viewModel.loanRepaymentsState.collectAsStateWithLifecycle()
+    val ledgerItems by viewModel.ledgerItems.collectAsStateWithLifecycle()
     val summary by viewModel.reportSummary.collectAsStateWithLifecycle()
     val apiResult by viewModel.apiResult.collectAsStateWithLifecycle()
     val scannedCode by viewModel.scannedCode.collectAsStateWithLifecycle()
@@ -298,6 +308,8 @@ private fun AuthenticatedShopShell(viewModel: ShopViewModel) {
     val repairs = (repairsState as? UiState.Success)?.data.orEmpty()
     val expenses = (expensesState as? UiState.Success)?.data.orEmpty()
     val walletEntries = (walletEntriesState as? UiState.Success)?.data.orEmpty()
+    val loans = (loansState as? UiState.Success)?.data.orEmpty()
+    val loanRepayments = (loanRepaymentsState as? UiState.Success)?.data.orEmpty()
     val defaultPartner = userProfile?.partner?.ifBlank { "Katawazai GSM" } ?: "Katawazai GSM"
 
     val showTopLevelNav = currentRoute in bottomTabs.map { it.route }
@@ -414,6 +426,8 @@ private fun AuthenticatedShopShell(viewModel: ShopViewModel) {
                             onAddExpense = { navController.navigate(ShopRoutes.expense("new")) },
                             onOpenReports = { navController.navigate(ShopRoutes.REPORTS) },
                             onOpenWallet = { navController.navigate(ShopRoutes.WALLET) },
+                            onOpenLoans = { navController.navigate(ShopRoutes.LOANS) },
+                            onOpenLedger = { navController.navigate(ShopRoutes.LEDGER) },
                             onOpenDataBackup = { navController.navigate(ShopRoutes.DATA_BACKUP) },
                             onOpenAccount = { navController.navigate(ShopRoutes.ACCOUNT_BACKUP) },
                             onOpenUpdateApp = { navController.navigate(ShopRoutes.UPDATE_APP) },
@@ -540,6 +554,7 @@ private fun AuthenticatedShopShell(viewModel: ShopViewModel) {
                         ExpensesScreen(
                             user = userProfile,
                             expenses = expenses,
+                            summary = summary,
                             onOpenExpense = { id -> navController.navigate(ShopRoutes.expense(id)) },
                             onAddExpense = { navController.navigate(ShopRoutes.expense("new")) },
                             onOpenAccountSettings = { navController.navigate(ShopRoutes.ACCOUNT_BACKUP) }
@@ -555,6 +570,7 @@ private fun AuthenticatedShopShell(viewModel: ShopViewModel) {
                         ExpenseDetailScreen(
                             existingExpense = existing,
                             defaultPartner = defaultPartner,
+                            summary = summary,
                             onSave = { expense ->
                                 viewModel.saveExpense(expense) { navController.popBackStack() }
                             },
@@ -573,6 +589,8 @@ private fun AuthenticatedShopShell(viewModel: ShopViewModel) {
                             repairs = repairs,
                             expenses = expenses,
                             walletEntries = walletEntries,
+                            loans = loans,
+                            loanRepayments = loanRepayments,
                             onOpenWebBackupPage = { navController.navigate(ShopRoutes.webPortal("backup_export")) },
                             onBack = { navController.popBackStack() }
                         )
@@ -588,6 +606,52 @@ private fun AuthenticatedShopShell(viewModel: ShopViewModel) {
                             onSaveEntry = { entry, onDone -> viewModel.saveWalletEntry(entry, onDone) },
                             onDeleteEntry = { id -> viewModel.deleteWalletEntry(id) },
                             onOpenPhone = { id -> navController.navigate(ShopRoutes.phone(id)) },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(ShopRoutes.LOANS) {
+                        LoansScreen(
+                            user = userProfile,
+                            loans = loans,
+                            summary = summary,
+                            onOpenLoan = { id -> navController.navigate(ShopRoutes.loan(id)) },
+                            onAddLoan = { navController.navigate(ShopRoutes.loan("new")) },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(
+                        route = ShopRoutes.LOAN_DETAIL,
+                        arguments = listOf(navArgument("loanId") { type = NavType.StringType })
+                    ) { entry ->
+                        val loanId = entry.arguments?.getString("loanId") ?: "new"
+                        val existing = if (loanId == "new") null else loans.firstOrNull { it.id == loanId }
+                        LoanDetailScreen(
+                            existingLoan = existing,
+                            repayments = loanRepayments,
+                            defaultPartner = defaultPartner,
+                            summary = summary,
+                            onSaveLoan = { loan, onDone -> viewModel.saveLoan(loan, onDone) },
+                            onDeleteLoan = existing?.let {
+                                { id -> viewModel.deleteLoan(id) { navController.popBackStack() } }
+                            },
+                            onRecordRepayment = { loan, amt, acc, date, note, onDone ->
+                                viewModel.recordLoanRepayment(loan, amt, acc, date, note, onDone)
+                            },
+                            onDeleteRepayment = { loan, rep ->
+                                viewModel.deleteLoanRepayment(loan, rep)
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(ShopRoutes.LEDGER) {
+                        AccountingLedgerScreen(
+                            user = userProfile,
+                            summary = summary,
+                            items = ledgerItems,
+                            onNavigateRoute = { route -> navController.navigate(route) },
                             onBack = { navController.popBackStack() }
                         )
                     }
